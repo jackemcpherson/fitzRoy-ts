@@ -4,7 +4,7 @@
  * The authoritative resolution is data-driven: it asks the AFL API which
  * season is current (in-progress) or, failing that, most recently completed —
  * derived from the round schedule, not the local calendar year (see
- * {@link AflApiClient.resolveCurrentSeason}). If chronology is unavailable,
+ * {@link AflApi}). If chronology is unavailable,
  * callers must choose an explicit season.
  */
 

@@ -289,9 +289,21 @@ describe("isFinalsRound", () => {
     expect(isFinalsRound(2011, 25)).toBe(true);
   });
 
-  // Default boundary applies to unlisted seasons (DEFAULT_LAST_HA_ROUND = 23)
-  it("uses the default boundary (23) for an unlisted season", () => {
+  // Default boundary applies to unlisted historical seasons (DEFAULT_LAST_HA_ROUND = 23)
+  it("uses the default boundary (23) for an unlisted historical season", () => {
     expect(isFinalsRound(2015, 23)).toBe(false);
     expect(isFinalsRound(2015, 24)).toBe(true);
+  });
+
+  // 2026: 25 H&A rounds (Opening Round + 24 rounds)
+  it("treats round 25 as H&A and round 26 as finals in 2026", () => {
+    expect(isFinalsRound(2026, 25)).toBe(false);
+    expect(isFinalsRound(2026, 26)).toBe(true);
+  });
+
+  // 2027+: 24 H&A rounds (no Opening Round, 23 games + byes)
+  it("treats round 24 as H&A and round 25 as finals from 2027", () => {
+    expect(isFinalsRound(2027, 24)).toBe(false);
+    expect(isFinalsRound(2027, 25)).toBe(true);
   });
 });

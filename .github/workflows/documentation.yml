@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - main
-      - master
-      - development
   workflow_dispatch:
 
 permissions:
@@ -23,7 +21,7 @@ env:
 jobs:
   lint:
     name: Lint Markdown and prose
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:

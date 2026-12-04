@@ -20,13 +20,13 @@ import type { Match, MatchQuery } from "../types";
  * @example
  * ```ts
  * // All AFLM matches in 2025 round 3
- * await fetchMatches({ source: "afl-api", season: 2025, round: 3 });
+ * yield* fetchMatches({ source: "afl-api", season: 2025, round: 3 });
  *
  * // Only upcoming matches (a "fixture" view)
- * await fetchMatches({ source: "afl-api", season: 2025, status: "Upcoming" });
+ * yield* fetchMatches({ source: "afl-api", season: 2025, status: "Upcoming" });
  *
  * // One specific match by id
- * await fetchMatches({ source: "afl-api", season: 2025, matchId: "CD_M..." });
+ * yield* fetchMatches({ source: "afl-api", season: 2025, matchId: "CD_M..." });
  * ```
  */
 export function fetchMatches(

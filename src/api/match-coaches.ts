@@ -14,7 +14,7 @@ import type { MatchCoachesQuery, MatchCoachesResult } from "../types";
  * @returns Assignments with completeness metadata, or an expected error.
  * @example
  * ```ts
- * const result = await fetchMatchCoaches({ season: 2022, team: "Carlton" });
+ * const result = yield* fetchMatchCoaches({ season: 2022, team: "Carlton" });
  * ```
  */
 export function fetchMatchCoaches(

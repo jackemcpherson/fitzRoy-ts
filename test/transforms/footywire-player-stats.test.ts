@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  extractMatchDetails,
   mergeFootyWireStats,
   parseAdvancedStats,
   parseBasicStats,
@@ -75,16 +74,6 @@ describe("FootyWire player stats parsing", () => {
         expect(heeney.effectiveDisposals).toBe(18);
         expect(heeney.metresGained).toBe(619);
       }
-    });
-  });
-
-  describe("extractMatchDetails", () => {
-    it("extracts round, venue, and teams", () => {
-      const details = extractMatchDetails(basicHtml);
-      expect(details.round).toContain("Round");
-      expect(details.venue).toBe("SCG");
-      expect(details.homeTeam).toBe("Sydney Swans");
-      expect(details.awayTeam).toBe("Melbourne");
     });
   });
 

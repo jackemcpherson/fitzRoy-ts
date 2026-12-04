@@ -7,7 +7,7 @@ import {
   parseSeasonPage,
   teamNameToAflTablesSlug,
 } from "../../src/sources/afl-tables";
-import { fixtureHttp, fixtureText, type Route } from "../support/http";
+import { fixtureHttp, fixtureText, requestLog, type RequestLog, type Route } from "../support/http";
 
 const fixtureHtml = fixtureText("afl-tables-season.html");
 
@@ -21,8 +21,8 @@ function parseOk(html: string, year: number): Match[] {
 }
 
 /** The live AFL Tables client over fixture routes. */
-function aflTablesWith(routes: readonly Route[]) {
-  return AflTablesLive.pipe(Layer.provide(fixtureHttp(routes)));
+function aflTablesWith(routes: readonly Route[], log?: RequestLog) {
+  return AflTablesLive.pipe(Layer.provide(fixtureHttp(routes, log ? { log } : undefined)));
 }
 
 describe("parseSeasonPage", () => {
@@ -354,6 +354,101 @@ describe("AflTables", () => {
         );
       },
     );
+
+    it.effect("scrapes only the requested round when round filter is supplied", () => {
+      const log = requestLog();
+
+      const twoRoundsHtml = `<html><body>
+<table><tr><td>Round 1</td><td></td></tr></table>
+<table border=1>
+<tr><td><a href="../teams/swans_idx.html">Sydney</a></td><td><tt>3.3 4.3 7.10 12.14</tt></td><td> 86</td><td>Thu 07-Mar-2023 7:30 PM <b>Venue:</b> <a href="../venues/scg.html">S.C.G.</a></td></tr>
+<tr><td><a href="../teams/melbourne_idx.html">Melbourne</a></td><td><tt>1.6 2.8 7.8 9.10</tt></td><td> 64</td><td><b>Sydney</b> won by <b>22 pts </b>[<a href="../stats/games/2023/111620230307.html">Match stats</a>]</td></tr>
+</table>
+<table><tr><td>Round 2</td><td></td></tr></table>
+<table border=1>
+<tr><td><a href="../teams/geelong_idx.html">Geelong</a></td><td><tt>5.1 9.4 12.10 16.12</tt></td><td>108</td><td>Sat 16-Mar-2023 1:45 PM <b>Venue:</b> <a href="../venues/geel.html">K.S.</a></td></tr>
+<tr><td><a href="../teams/adelaide_idx.html">Adelaide</a></td><td><tt>2.3 5.5 8.8 10.11</tt></td><td> 71</td><td><b>Geelong</b> won by <b>37 pts </b>[<a href="../stats/games/2023/031820230316.html">Match stats</a>]</td></tr>
+</table>
+</body></html>`;
+
+      return Effect.gen(function* () {
+        const aflTables = yield* AflTables;
+
+        const season = yield* aflTables.fetchSeasonPlayerStats(2023, { round: 2 });
+
+        expect(season.stats.length).toBeGreaterThan(0);
+        expect(season.stats.every((row) => row.matchId === "AT_031820230316")).toBe(true);
+        expect(log.urls.filter((url) => url.includes("/stats/games/"))).toEqual([
+          "https://afltables.com/afl/stats/games/2023/031820230316.html",
+        ]);
+      }).pipe(
+        Effect.provide(
+          aflTablesWith(
+            [
+              ["/seas/2023.html", { body: twoRoundsHtml }],
+              ["/stats/games/", { body: gameStatsHtml }],
+            ],
+            log,
+          ),
+        ),
+      );
+    });
+
+    it.effect("scrapes only the requested match when matchId filter is supplied", () => {
+      const log = requestLog();
+
+      return Effect.gen(function* () {
+        const aflTables = yield* AflTables;
+
+        const season = yield* aflTables.fetchSeasonPlayerStats(2024, {
+          matchId: "AT_031420240308",
+        });
+
+        expect(season.stats.length).toBeGreaterThan(0);
+        expect(season.stats.every((row) => row.matchId === "AT_031420240308")).toBe(true);
+        expect(log.urls.filter((url) => url.includes("/stats/games/"))).toEqual([
+          "https://afltables.com/afl/stats/games/2024/031420240308.html",
+        ]);
+      }).pipe(
+        Effect.provide(
+          aflTablesWith(
+            [
+              ["/seas/2024.html", { body: seasonWithTwoGameLinksHtml }],
+              ["/stats/games/", { body: gameStatsHtml }],
+            ],
+            log,
+          ),
+        ),
+      );
+    });
+
+    it.effect("skips scraping game pages when filter matches no games or lacks AT_ prefix", () => {
+      const log = requestLog();
+
+      return Effect.gen(function* () {
+        const aflTables = yield* AflTables;
+
+        const unprefixed = yield* aflTables.fetchSeasonPlayerStats(2024, {
+          matchId: "031420240308",
+        });
+
+        const unmatchedRound = yield* aflTables.fetchSeasonPlayerStats(2024, { round: 99 });
+
+        expect(unprefixed).toEqual({ stats: [], failedMatchIds: [] });
+        expect(unmatchedRound).toEqual({ stats: [], failedMatchIds: [] });
+        expect(log.urls.some((url) => url.includes("/stats/games/"))).toBe(false);
+      }).pipe(
+        Effect.provide(
+          aflTablesWith(
+            [
+              ["/seas/2024.html", { body: seasonWithTwoGameLinksHtml }],
+              ["/stats/games/", { body: gameStatsHtml }],
+            ],
+            log,
+          ),
+        ),
+      );
+    });
   });
 });
 

@@ -76,7 +76,8 @@ const USER_AGENT =
 /** The current slug map entries from src/sources/afl-tables.ts */
 const SLUG_MAP: ReadonlyArray<readonly [string, string]> = [
   ["Adelaide Crows", "adelaide"],
-  ["Brisbane Lions", "brisbane"],
+  ["Brisbane Bears", "brisbaneb"],
+  ["Brisbane Lions", "brisbanel"],
   ["Carlton", "carlton"],
   ["Collingwood", "collingwood"],
   ["Essendon", "essendon"],

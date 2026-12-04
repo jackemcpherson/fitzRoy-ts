@@ -8,7 +8,6 @@
 
 import { defineCommand } from "citty";
 import { Effect } from "effect";
-import pc from "picocolors";
 import { fetchPlayerStats, fetchTeamStats, SourceRegistry } from "../../index";
 import { rejectUnknownFlags } from "../command-builder";
 import { formatCompletenessOutput } from "../completeness-output";
@@ -29,7 +28,7 @@ import { matchIdForPlayerStatsSource, resolveMatchId } from "../match-resolver";
 import { validateStatsMode } from "../mode-validation";
 import { resolveTeamNameOrPrompt } from "../resolvers";
 import { applyStatsFilters, filterTeamStats } from "../stats-filters";
-import { showSummary, withSpinner } from "../ui";
+import { showSummary, showWarning, withSpinner } from "../ui";
 import {
   validateCompetition,
   validateFormat,
@@ -133,10 +132,8 @@ export const statsCommand = defineCommand({
           .map((entry) => entry.team);
 
         if (missingGamesPlayed.length > 0) {
-          console.error(
-            pc.yellow(
-              `Warning: games played is unavailable for ${missingGamesPlayed.join(", ")}; totals are returned with a null denominator.`,
-            ),
+          showWarning(
+            `games played is unavailable for ${missingGamesPlayed.join(", ")}; totals are returned with a null denominator.`,
           );
         }
 
@@ -189,10 +186,8 @@ export const statsCommand = defineCommand({
       const { failedMatchIds } = result;
 
       if (failedMatchIds.length > 0) {
-        console.error(
-          pc.yellow(
-            `Warning: ${failedMatchIds.length} game(s) failed to fetch and are missing from the results: ${failedMatchIds.join(", ")}`,
-          ),
+        showWarning(
+          `${failedMatchIds.length} game(s) failed to fetch and are missing from the results: ${failedMatchIds.join(", ")}`,
         );
       }
 

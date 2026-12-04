@@ -33,16 +33,6 @@ export const ROUND_FLAG = {
   },
 } as const;
 
-/** Round number flag (required). */
-export const REQUIRED_ROUND_FLAG = {
-  round: {
-    type: "string" as const,
-    description: "Round number",
-    required: true,
-    alias: "r",
-  },
-} as const;
-
 /** Data source flag. */
 export const SOURCE_FLAG = {
   source: {
@@ -74,31 +64,12 @@ export const COMPETITION_FLAG = {
   },
 } as const;
 
-/** Optional competition code flag (no default). */
-export const OPTIONAL_COMPETITION_FLAG = {
-  competition: {
-    type: "string" as const,
-    description: "Competition code (AFLM, AFLW, VFL, VFLW)",
-    alias: "c",
-  },
-} as const;
-
 /** Output format flags shared across all commands. */
 export const OUTPUT_FLAGS = {
   json: { type: "boolean" as const, description: "Output as JSON", alias: "j" },
   csv: { type: "boolean" as const, description: "Output as CSV" },
   format: { type: "string" as const, description: "Output format: table, json, csv", alias: "o" },
   full: { type: "boolean" as const, description: "Show all columns in table output" },
-} as const;
-
-/** Team name flag (required). */
-export const REQUIRED_TEAM_FLAG = {
-  team: {
-    type: "string" as const,
-    description: "Team name or abbreviation (e.g. Carlton, CARL)",
-    required: true,
-    alias: "t",
-  },
 } as const;
 
 /** Team name flag (optional filter). */

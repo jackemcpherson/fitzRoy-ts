@@ -40,8 +40,8 @@ const AFL_API_COVERAGE: CoverageMap = new Map([
 ]);
 
 /**
- * Find a match in its season's full inventory, failing when it is not in
- * the competition season or not in the requested round.
+ * Find a match in its round inventory (when `round` is supplied) or season
+ * inventory, failing when it is not in the competition season or requested round.
  */
 function findSeasonMember(
   client: AflApi["Service"],
@@ -54,7 +54,12 @@ function findSeasonMember(
 ) {
   return Effect.gen(function* () {
     const scope = yield* client.resolveCompSeason(query.competition, query.season);
-    const inventory = yield* client.fetchSeasonMatchItems(scope, { includeUpcoming: true });
+
+    const inventory =
+      query.round !== undefined
+        ? yield* client.fetchRoundMatchItemsByNumber(scope, query.round)
+        : yield* client.fetchSeasonMatchItems(scope, { includeUpcoming: true });
+
     const member = inventory.find((item) => item.match.matchId === query.matchId);
 
     if (!member || (query.round !== undefined && member.round?.roundNumber !== query.round)) {
@@ -116,32 +121,23 @@ export const aflApiPlayerStatsSource: Effect.Effect<PlayerStatsSource, never, Af
               matchId,
             });
 
-            const [rosterResult, statsResult] = yield* Effect.all(
-              [
-                Effect.result(client.fetchMatchRoster(matchId)),
-                Effect.result(client.fetchPlayerStats(matchId)),
-              ],
-              { concurrency: "unbounded" },
-            );
-
-            if (Result.isFailure(statsResult)) return yield* Effect.fail(statsResult.failure);
+            const stats = yield* client.fetchPlayerStats(matchId);
 
             const teamIdMap = new Map<string, string>(AFL_API_TEAM_IDS);
-
-            if (Result.isSuccess(rosterResult)) {
-              const match = rosterResult.success.match;
-              teamIdMap.set(match.homeTeamId, normaliseTeamName(match.homeTeam.name));
-              teamIdMap.set(match.awayTeamId, normaliseTeamName(match.awayTeam.name));
-            }
+            teamIdMap.set(member.match.homeTeamId, normaliseTeamName(member.match.homeTeam.name));
+            teamIdMap.set(member.match.awayTeamId, normaliseTeamName(member.match.awayTeam.name));
 
             return {
-              stats: transformPlayerStats(statsResult.success, {
+              stats: transformPlayerStats(stats, {
                 matchId,
                 season: seasonYear(query.season),
                 roundNumber: member.round?.roundNumber ?? 0,
                 competition,
                 source: "afl-api",
                 teamIdMap,
+                date: parseDate(member.match.utcStartTime) ?? new Date(member.match.utcStartTime),
+                homeTeam: normaliseTeamName(member.match.homeTeam.name),
+                awayTeam: normaliseTeamName(member.match.awayTeam.name),
               }),
               failedMatchIds: [],
             };
@@ -151,7 +147,9 @@ export const aflApiPlayerStatsSource: Effect.Effect<PlayerStatsSource, never, Af
 
           const matchItems: readonly MatchItem[] =
             query.round != null
-              ? yield* client.fetchRoundMatchItemsByNumber(seasonId, query.round)
+              ? (yield* client.fetchRoundMatchItemsByNumber(seasonId, query.round)).filter(
+                  (item) => item.match.status === "CONCLUDED" || item.match.status === "COMPLETE",
+                )
               : yield* client.fetchSeasonMatchItems(seasonId);
 
           const teamIdMap = new Map<string, string>();

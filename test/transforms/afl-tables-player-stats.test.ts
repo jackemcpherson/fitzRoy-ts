@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { parseHtml } from "../../src/lib/parse-html";
 import {
-  extractGameUrls,
   extractGameUrlsFromDoc,
   parseAflTablesGameStats,
 } from "../../src/transforms/afl-tables-player-stats";
@@ -77,11 +76,12 @@ describe("AFL Tables player stats parsing", () => {
 });
 
 describe("extractGameUrlsFromDoc", () => {
-  it("returns the same URL list as extractGameUrls for a real season fixture", () => {
+  it("extracts absolute game URLs from a real season fixture", () => {
     const seasonHtml = readFileSync(join(fixturesDir, "afl-tables-season.html"), "utf-8");
-    const fromHtml = extractGameUrls(seasonHtml);
     const fromDoc = extractGameUrlsFromDoc(parseHtml(seasonHtml));
-    expect(fromDoc).toEqual(fromHtml);
     expect(fromDoc.length).toBeGreaterThan(0);
+    expect(fromDoc.every((url) => url.startsWith("https://afltables.com/afl/stats/games/"))).toBe(
+      true,
+    );
   });
 });

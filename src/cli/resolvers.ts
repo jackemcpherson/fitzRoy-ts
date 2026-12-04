@@ -12,63 +12,7 @@ import { fuzzySearch } from "../lib/fuzzy";
 import { AFL_SENIOR_TEAMS, normaliseTeamName } from "../lib/team-mapping";
 import type { MatchItem } from "../lib/validation";
 import type { CliUsageError } from "./errors";
-import { resolveMatchByTeam, resolveTeamIdentifier, usage } from "./validation";
-
-/** Minimal team shape accepted by the resolver. */
-interface TeamCandidate {
-  readonly teamId: string;
-  readonly name: string;
-  readonly abbreviation: string;
-}
-
-/**
- * Resolve a team query to a numeric team ID, with fuzzy matching and
- * interactive disambiguation.
- *
- * Tries deterministic resolution first via {@link resolveTeamIdentifier},
- * then falls back to fuzzy search with interactive prompts.
- *
- * @param query - User-provided team text (name, abbreviation, or ID).
- * @param teams - Available teams to match against.
- * @returns The resolved numeric team ID string.
- */
-export function resolveTeamOrPrompt(
-  query: string,
-  teams: readonly TeamCandidate[],
-): Effect.Effect<string, CliUsageError> {
-  const exact = resolveTeamIdentifier(query, teams);
-
-  if (Result.isSuccess(exact)) return Effect.succeed(exact.success);
-  // Fall through to fuzzy search
-
-  const matches = fuzzySearch(query.trim(), teams, (t) => t.name, {
-    maxResults: 5,
-    threshold: 0.4,
-  });
-
-  const abbrevMatches = fuzzySearch(query.trim(), teams, (t) => t.abbreviation, {
-    maxResults: 5,
-    threshold: 0.4,
-  });
-
-  const seen = new Set(matches.map((m) => m.item.teamId));
-
-  for (const m of abbrevMatches) {
-    if (!seen.has(m.item.teamId)) {
-      matches.push(m);
-      seen.add(m.item.teamId);
-    }
-  }
-
-  matches.sort((a, b) => a.score - b.score);
-
-  return disambiguate(
-    query.trim(),
-    matches.map((m) => ({ value: m.item.teamId, label: m.item.name, score: m.score })),
-    teams.map((t) => `${t.name} (${t.abbreviation})`),
-    "team",
-  );
-}
+import { resolveMatchByTeam, usage } from "./validation";
 
 /**
  * Resolve a team query to a canonical team name using the alias map,

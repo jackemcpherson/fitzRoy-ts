@@ -14,7 +14,6 @@ const VENUE_TIMEZONES: ReadonlyMap<string, string> = new Map([
   ["Kardinia Park", "Australia/Melbourne"],
   ["Mars Stadium", "Australia/Melbourne"],
   ["Princes Park", "Australia/Melbourne"],
-  ["Eureka Stadium", "Australia/Melbourne"],
   // New South Wales / ACT — Australia/Sydney (AEST/AEDT)
   ["SCG", "Australia/Sydney"],
   ["Sydney Showground", "Australia/Sydney"],
@@ -31,10 +30,10 @@ const VENUE_TIMEZONES: ReadonlyMap<string, string> = new Map([
   ["Norwood Oval", "Australia/Adelaide"],
   ["Football Park", "Australia/Adelaide"],
   ["Barossa Park", "Australia/Adelaide"],
+  ["Summit Sports Park", "Australia/Adelaide"],
   // Tasmania — Australia/Hobart (AEST/AEDT)
   ["Blundstone Arena", "Australia/Hobart"],
   ["UTAS Stadium", "Australia/Hobart"],
-  ["Ninja Stadium", "Australia/Hobart"],
   // Western Australia — Australia/Perth (AWST, no DST)
   ["Perth Stadium", "Australia/Perth"],
   ["Subiaco Oval", "Australia/Perth"],

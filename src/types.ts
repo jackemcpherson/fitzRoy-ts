@@ -78,14 +78,14 @@ export const SeasonSelectorSchema = Schema.Union([
 /** Query for source-grounded credited match coaches. */
 export const MatchCoachesQuerySchema = Schema.Struct({
   season: Schema.Number,
-  source: Schema.optionalKey(DataSourceSchema),
-  competition: Schema.optionalKey(CompetitionCodeSchema),
-  team: Schema.optionalKey(Schema.String),
+  source: Schema.optional(DataSourceSchema),
+  competition: Schema.optional(CompetitionCodeSchema),
+  team: Schema.optional(Schema.String),
   /** Optional bounded AFL Tables profile batch. Cursors are opaque and season-specific. */
-  batch: Schema.optionalKey(
+  batch: Schema.optional(
     Schema.Struct({
-      limit: Schema.optionalKey(Schema.Number),
-      cursor: Schema.optionalKey(Schema.String),
+      limit: Schema.optional(Schema.Number),
+      cursor: Schema.optional(Schema.String),
     }),
   ),
 });
@@ -903,13 +903,13 @@ export type Award = typeof AwardSchema.Type;
 export const AwardQuerySchema = Schema.Struct({
   award: AwardTypeSchema,
   season: SeasonSelectorSchema,
-  /** Coaches votes are competition-scoped; defaults to AFLM. Other awards ignore. */
+  /** Competition code (defaults to AFLM; Coaches and Coleman support AFLW, FootyWire awards are AFLM-only). */
   competition: Schema.optional(CompetitionCodeSchema),
   /** Coaches votes only — narrow to a specific round. */
   round: Schema.optional(Schema.Number),
-  /** Coaches votes only — narrow to matches involving a team. */
+  /** Filter award entries to a team (or matches involving the team for coaches votes). */
   team: Schema.optional(Schema.String),
-  /** Coleman only — limit to top N goal-kickers (default: all players who scored). */
+  /** Limit the returned award entries to the first N rows. */
   limit: Schema.optional(Schema.Number),
 });
 

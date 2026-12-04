@@ -15,8 +15,8 @@ import {
 /**
  * Schema rejection tests — guard against accidental loosening of required fields.
  *
- * "Parses valid X" tests are omitted: asserting `parse(input).toEqual(input)`
- * only tests Zod's passthrough behaviour, not project logic.
+ * "Parses valid X" tests are omitted: asserting `decode(input).toEqual(input)`
+ * only tests Effect Schema's passthrough behaviour, not project logic.
  */
 
 describe("Schema rejection tests", () => {

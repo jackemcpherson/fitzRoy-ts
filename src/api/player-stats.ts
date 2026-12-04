@@ -23,14 +23,15 @@ import type { PlayerStatsQuery, SeasonPlayerStats } from "../types";
  *
  * @example
  * ```ts
- * const result = await fetchPlayerStats({
- *   source: "afl-api", season: 2025, round: 1, competition: "AFLM"
+ * const result = yield* fetchPlayerStats({
+ *   source: "afl-api",
+ *   season: 2025,
+ *   round: 1,
+ *   competition: "AFLM",
  * });
- * if (result.success) {
- *   console.log(result.data.stats.length, "stat lines");
- *   if (result.data.failedMatchIds.length > 0) {
- *     console.warn("missing games:", result.data.failedMatchIds);
- *   }
+ * console.log(result.stats.length, "stat lines");
+ * if (result.failedMatchIds.length > 0) {
+ *   console.warn("missing games:", result.failedMatchIds);
  * }
  * ```
  */

@@ -15,7 +15,14 @@ import { fetchLineup, fetchSquad, fetchTeams } from "../../index";
 import type { TeamResponse } from "../../types";
 import { rejectUnknownFlags } from "../command-builder";
 import { runCommand } from "../error-boundary";
-import { COMPETITION_FLAG, OUTPUT_FLAGS, ROUND_FLAG, SOURCE_FLAG, TEAM_FLAG } from "../flags";
+import {
+  COMPETITION_FLAG,
+  OPTIONAL_SEASON_FLAG,
+  OUTPUT_FLAGS,
+  ROUND_FLAG,
+  SOURCE_FLAG,
+  TEAM_FLAG,
+} from "../flags";
 import {
   type CellRecord,
   type FormatOptions,
@@ -74,7 +81,7 @@ function printTeamResponse(
 
 const TEAM_ARGS = {
   name: { type: "string", description: "Team name (required for squad/lineup zoom)" },
-  season: { type: "string", description: "Season year (e.g. 2025)", alias: "s" },
+  ...OPTIONAL_SEASON_FLAG,
   ...ROUND_FLAG,
   match: { type: "string", description: "Filter lineups to a specific match (team name)" },
   "match-id": { type: "string", description: "Specific match provider ID (advanced)" },

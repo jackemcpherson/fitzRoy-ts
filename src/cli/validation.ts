@@ -92,8 +92,6 @@ export function validateOptionalSeason(
   return Result.succeed(undefined);
 }
 
-export { resolveDefaultSeason } from "../lib/date-utils";
-
 /** Validate and parse a round number string. */
 export function validateRound(raw: string): Validated<number> {
   const round = Number(raw);
@@ -136,15 +134,6 @@ export function validateCompetition(raw: string): Validated<CompetitionCode> {
   return usage(
     `Invalid competition: "${raw}" — valid values are: ${VALID_COMPETITIONS.join(", ")}`,
   );
-}
-
-/** Validate a competition code string if provided, otherwise return undefined. */
-export function validateOptionalCompetition(
-  raw: string | undefined,
-): Validated<CompetitionCode | undefined> {
-  if (raw == null) return Result.succeed(undefined);
-
-  return validateCompetition(raw);
 }
 
 /** Validate a data source string. */
@@ -221,48 +210,6 @@ export function validateGroupBy(raw: string): Validated<GroupBy> {
   if (groupBy !== undefined) return Result.succeed(groupBy);
 
   return usage(`Invalid --by value: "${raw}" — valid values are: ${VALID_GROUP_BY.join(", ")}`);
-}
-
-/**
- * Resolve a team identifier from a numeric ID, abbreviation, or name.
- *
- * Uses `normaliseTeamName` from team-mapping to leverage the existing alias map,
- * then matches against the teams list for the numeric ID.
- *
- * @param raw - The user-provided team identifier string.
- * @param teams - Array of teams from fetchTeams() for ID lookup.
- * @returns The numeric team ID string, or an unknown-team usage error.
- */
-export function resolveTeamIdentifier(
-  raw: string,
-  teams: readonly { teamId: string; name: string; abbreviation: string }[],
-): Validated<string> {
-  const trimmed = raw.trim();
-
-  // If it's already a numeric ID, return as-is
-  if (/^\d+$/.test(trimmed)) {
-    return Result.succeed(trimmed);
-  }
-
-  // Use the existing alias map to normalise abbreviations and common names
-  const canonical = normaliseTeamName(trimmed);
-  const byCanonical = teams.find((t) => t.name === canonical);
-
-  if (byCanonical) return Result.succeed(byCanonical.teamId);
-
-  // Fallback: try case-insensitive match on team name and abbreviation
-  const lower = trimmed.toLowerCase();
-  const byName = teams.find((t) => t.name.toLowerCase() === lower);
-
-  if (byName) return Result.succeed(byName.teamId);
-
-  const byAbbrev = teams.find((t) => t.abbreviation.toLowerCase() === lower);
-
-  if (byAbbrev) return Result.succeed(byAbbrev.teamId);
-
-  const validNames = teams.map((t) => `${t.name} (${t.abbreviation})`).join(", ");
-
-  return usage(`Unknown team: "${raw}" — valid teams are: ${validNames}`);
 }
 
 /** Label a match as "Home vs Away" using canonical team names. */

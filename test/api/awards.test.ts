@@ -319,7 +319,9 @@ describe("fetchAwards Coleman orchestration", () => {
       expect(calls.matches).toEqual([
         { source: "afl-api", season: 2025, competition: "AFLM", status: "Complete" },
       ]);
-      expect(calls.stats).toEqual([{ source: "afl-api", season: 2025, competition: "AFLM" }]);
+      expect(calls.stats).toEqual([
+        { source: "afl-api", season: 2025, competition: "AFLM", round: 1 },
+      ]);
     }).pipe(
       Effect.provide(
         colemanRegistry(
@@ -367,6 +369,66 @@ describe("fetchAwards Coleman orchestration", () => {
     ),
   );
 
+  it.effect("returns partial Coleman results when one round fails and another succeeds", () => {
+    const matchSource: MatchSource = {
+      id: "afl-api",
+      coverage: FULL_COVERAGE,
+      fetchMatches: () =>
+        Effect.succeed([
+          { ...match("H1", "HomeAndAway"), roundNumber: 1 },
+          { ...match("H2", "HomeAndAway"), roundNumber: 2 },
+        ]),
+    };
+
+    const statsSource: PlayerStatsSource = {
+      id: "afl-api",
+      coverage: FULL_COVERAGE,
+      fetchPlayerStats: (query) =>
+        query.round === 2
+          ? Effect.fail(new ScrapeError({ message: "round 2 failed", source: "afl-api" }))
+          : Effect.succeed({
+              stats: [playerStats("H1", "home-leader", "Home Leader", 5)],
+              failedMatchIds: [],
+            }),
+    };
+
+    return Effect.gen(function* () {
+      const result = yield* fetchAwards({ award: "coleman", season: 2025 });
+
+      expect(result.awards).toHaveLength(1);
+      expect(result.awards[0]).toMatchObject({ player: "Home Leader", goals: 5 });
+      expect(result.failedRounds).toEqual([2]);
+    }).pipe(
+      Effect.provide(
+        stubRegistry({
+          match: new CapabilityRegistry("afl-api", [matchSource]),
+          playerStats: new CapabilityRegistry("afl-api", [statsSource]),
+        }),
+      ),
+      Effect.provide(fixtureFitzroy()),
+    );
+  });
+
+  it.effect("surfaces home-and-away failedMatchIds in failedRounds", () =>
+    Effect.gen(function* () {
+      const result = yield* fetchAwards({ award: "coleman", season: 2025 });
+
+      expect(result.awards).toHaveLength(1);
+      expect(result.failedRounds).toEqual([1]);
+    }).pipe(
+      Effect.provide(
+        colemanRegistry(
+          Effect.succeed([match("H1", "HomeAndAway"), match("H2", "HomeAndAway")]),
+          Effect.succeed({
+            stats: [playerStats("H1", "home-leader", "Home Leader", 5)],
+            failedMatchIds: ["H2"],
+          }),
+        ),
+      ),
+      Effect.provide(fixtureFitzroy()),
+    ),
+  );
+
   it.effect.each([
     ["matches", new ScrapeError({ message: "matches unavailable", source: "afl-api" })],
     ["stats", new ScrapeError({ message: "stats unavailable", source: "afl-api" })],
@@ -378,7 +440,9 @@ describe("fetchAwards Coleman orchestration", () => {
     }).pipe(
       Effect.provide(
         colemanRegistry(
-          failedSource === "matches" ? Effect.fail(failure) : Effect.succeed([]),
+          failedSource === "matches"
+            ? Effect.fail(failure)
+            : Effect.succeed([match("H1", "HomeAndAway")]),
           failedSource === "stats"
             ? Effect.fail(failure)
             : Effect.succeed({ stats: [], failedMatchIds: [] }),

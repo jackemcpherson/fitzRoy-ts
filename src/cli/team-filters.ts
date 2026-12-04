@@ -3,7 +3,7 @@
  *
  * Three filter steps extracted from `team.ts` so they can be tested without
  * running a CLI process — matching the pattern established in
- * `src/cli/queries.ts` and `src/cli/stats-filters.ts`.
+ * `src/cli/stats-filters.ts`.
  *
  *   1. `filterLineupsByTeam` — keep only Lineup records where a given team
  *      played (lineup-mode pre-filter on the envelope).

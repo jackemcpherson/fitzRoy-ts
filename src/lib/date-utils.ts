@@ -160,6 +160,18 @@ function resolveTimezone(opts: ParseDateOptions): string {
   return DEFAULT_TIMEZONE;
 }
 
+const AEST_DISPLAY_FORMATTER = new Intl.DateTimeFormat("en-AU", {
+  timeZone: "Australia/Melbourne",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZoneName: "short",
+});
+
 /**
  * Format a Date as an AEST/AEDT-aware display string.
  *
@@ -170,19 +182,7 @@ function resolveTimezone(opts: ParseDateOptions): string {
  * @returns A formatted string like `"Thu 14 Mar 2024 5:20 PM AEDT"`
  */
 export function toAestString(date: Date): string {
-  const formatter = new Intl.DateTimeFormat("en-AU", {
-    timeZone: "Australia/Melbourne",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZoneName: "short",
-  });
-
-  return formatter.format(date);
+  return AEST_DISPLAY_FORMATTER.format(date);
 }
 
 /**
@@ -228,6 +228,28 @@ const MONTH_ABBREV_TO_INDEX: ReadonlyMap<string, number> = new Map([
   ["december", 11],
 ]);
 
+const localWallClockFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getLocalWallClockFormatter(timezone: string): Intl.DateTimeFormat {
+  const cached = localWallClockFormatters.get(timezone);
+
+  if (cached) return cached;
+
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  localWallClockFormatters.set(timezone, formatter);
+
+  return formatter;
+}
+
 /**
  * Convert a wall-clock time in any IANA timezone to a UTC Date.
  *
@@ -250,15 +272,7 @@ export function localToUtc(
   hours: number,
   minutes: number,
 ): Result.Result<Date, DstGapError> {
-  const formatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+  const formatter = getLocalWallClockFormatter(timezone);
 
   // Sweep the plausible offset range (-14..+14h). The candidate that
   // renders back to the requested wall clock in `timezone` is correct.

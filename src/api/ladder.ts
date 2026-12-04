@@ -15,7 +15,7 @@ import type { Ladder, LadderQuery } from "../types";
  *
  * @example
  * ```ts
- * const result = await fetchLadder({ source: "afl-api", season: 2024, round: 10 });
+ * const ladder = yield* fetchLadder({ source: "afl-api", season: 2024, round: 10 });
  * ```
  */
 export function fetchLadder(

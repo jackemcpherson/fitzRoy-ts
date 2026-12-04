@@ -38,6 +38,8 @@ function run(tag: string, ref = "refs/heads/main") {
     encoding: "utf8",
     env: {
       ...process.env,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
       RELEASE_TAG: tag,
       GITHUB_EVENT_NAME: "workflow_dispatch",
       GITHUB_REF: ref,

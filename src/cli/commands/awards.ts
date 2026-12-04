@@ -13,7 +13,6 @@
 
 import { defineCommand } from "citty";
 import { Effect } from "effect";
-import pc from "picocolors";
 import { fetchAwards } from "../../index";
 import type { AwardType } from "../../types";
 import { rejectUnknownFlags } from "../command-builder";
@@ -30,7 +29,7 @@ import {
 import type { FormatOptions, TableColumnConfig } from "../formatters/index";
 import { validateAwardsMode } from "../mode-validation";
 import { resolveTeamNameOrPrompt } from "../resolvers";
-import { showSummary, withSpinner } from "../ui";
+import { showSummary, showWarning, withSpinner } from "../ui";
 import {
   validateAwardType,
   validateCompetition,
@@ -120,10 +119,8 @@ export const awardsCommand = defineCommand({
       );
 
       if (failedRounds.length > 0) {
-        console.error(
-          pc.yellow(
-            `Warning: ${failedRounds.length} coaches round(s) failed and are missing from the results: ${failedRounds.join(", ")}`,
-          ),
+        showWarning(
+          `${failedRounds.length} ${award} round(s) failed and are missing from the results: ${failedRounds.join(", ")}`,
         );
       }
 

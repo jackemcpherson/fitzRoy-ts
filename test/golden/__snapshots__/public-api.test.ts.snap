@@ -4503,7 +4503,6 @@ exports[`public API golden outcomes > keeps the fetchPlayerStats afl-tables 2024
   },
   "urls": [
     "https://afltables.com/afl/seas/2024.html",
-    "https://afltables.com/afl/stats/games/2024/111620240307.html",
   ],
 }
 `;

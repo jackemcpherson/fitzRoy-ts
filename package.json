@@ -1,6 +1,6 @@
 {
   "name": "fitzroy",
-  "version": "7.0.1",
+  "version": "7.1.0",
   "description": "TypeScript port of the fitzRoy R package — programmatic access to AFL data including match results, player stats, fixtures, ladders, and more",
   "keywords": [
     "afl",
@@ -49,7 +49,7 @@
     "prepublishOnly": "vp run build"
   },
   "dependencies": {
-    "@jackemcpherson/rds-js": "^0.3.0",
+    "@jackemcpherson/rds-js": "^0.4.0",
     "cheerio": "^1.0.0",
     "parse5": "8.1.1",
     "parse5-htmlparser2-tree-adapter": "8.0.2"

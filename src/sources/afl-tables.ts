@@ -42,6 +42,12 @@ function scrapeError(message: string): ScrapeError {
   return new ScrapeError({ message, source: "afl-tables" });
 }
 
+/** Optional scope filter for AFL Tables season player-stat scrapes. */
+export interface AflTablesPlayerStatsFilter {
+  readonly round?: number | undefined;
+  readonly matchId?: string | undefined;
+}
+
 /**
  * AFL Tables scraper client.
  */
@@ -65,10 +71,12 @@ export class AflTables extends Context.Service<
      * season page itself still fails the effect.
      *
      * @param year - The season year.
+     * @param filter - Optional round or match ID filter to avoid scraping unrelated games.
      * @returns Envelope of scraped stats plus the match IDs that failed.
      */
     readonly fetchSeasonPlayerStats: (
       year: number,
+      filter?: AflTablesPlayerStatsFilter,
     ) => Effect.Effect<SeasonPlayerStats, ScrapeError>;
     /**
      * Fetch team statistics from AFL Tables.
@@ -147,7 +155,7 @@ export const AflTablesLive = Layer.effect(
         );
       },
 
-      fetchSeasonPlayerStats: (year) => {
+      fetchSeasonPlayerStats: (year, filter) => {
         const seasonUrl = `${AFL_TABLES_BASE}/${year}.html`;
 
         const statsFailed = (message: string) =>
@@ -213,7 +221,31 @@ export const AflTablesLive = Layer.effect(
             }
           }
 
-          const indexedUrls = gameUrls.map((gameUrl, idx) => ({ gameUrl, idx }));
+          if (filter?.matchId !== undefined && !filter.matchId.startsWith("AT_")) {
+            return { stats: [], failedMatchIds: [] };
+          }
+
+          const targetGameId = filter?.matchId?.slice(3);
+
+          const indexedUrls = gameUrls
+            .map((gameUrl, idx) => ({ gameUrl, idx }))
+            .filter(({ gameUrl }) => {
+              const gameId = /\/(\d+)\.html$/.exec(gameUrl)?.[1];
+
+              if (targetGameId !== undefined && gameId !== targetGameId) return false;
+
+              if (filter?.round !== undefined) {
+                const roundNumber = gameId != null ? roundByGameId.get(gameId) : undefined;
+
+                if (roundNumber !== filter.round) return false;
+              }
+
+              return true;
+            });
+
+          if (indexedUrls.length === 0) {
+            return { stats: [], failedMatchIds: [] };
+          }
 
           const perGame = yield* batched(indexedUrls, scrapeGame(roundByGameId), {
             batchSize: 5,
@@ -385,8 +417,9 @@ function parseSeasonPageGamesFromDoc(
     const awayPoints = Number.parseInt($(awayCells[2]).text().trim(), 10) || 0;
 
     // Date and venue from fourth cell of home row
-    const infoText = $(homeCells[3]).text().trim();
-    const venue = normaliseVenueName(parseVenueFromInfo($(homeCells[3]).html() ?? ""));
+    const infoCell = $(homeCells[3]);
+    const infoText = infoCell.text().trim();
+    const venue = normaliseVenueName(parseVenueFromInfo(infoCell));
     const venueTimezone = resolveVenueTimezone(venue);
     const parsedDate = parseDateFromInfo(infoText, year, venueTimezone);
 
@@ -673,17 +706,16 @@ function unparseableDate(text: string): ScrapeError {
   return scrapeError(`Unable to parse required AFL Tables match date: ${JSON.stringify(text)}`);
 }
 
-/** Parse venue from the info cell HTML. */
-function parseVenueFromInfo(html: string): string {
-  const $ = parseHtml(html);
-  const venueLink = $("a[href*='venues']");
+/** Parse venue from an info cell selection. */
+function parseVenueFromInfo(infoCell: ReturnType<cheerio.CheerioAPI>): string {
+  const venueLink = infoCell.find("a[href*='venues']");
 
   if (venueLink.length > 0) {
     return venueLink.text().trim();
   }
 
   // Fallback: look for "Venue: " text
-  const venueMatch = /Venue:\s*(.+?)(?:<|$)/i.exec(html);
+  const venueMatch = /Venue:\s*(.+?)(?:<|$)/i.exec(infoCell.html() ?? "");
 
   return venueMatch?.[1]?.trim() ?? "";
 }

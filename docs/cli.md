@@ -215,8 +215,9 @@ Validation errors occur before a data request when the CLI has enough local
 information. These errors include invalid modes, source-specific identifiers,
 and numeric values on name-only paths.
 
-Expected library failures use a `Result` error. The CLI prints the error on
-standard error and exits with status 1. It does not print a stack trace.
+Expected library failures fail in the Effect error channel with tagged errors.
+The CLI prints the error on standard error and exits with status 1. It does not
+print a stack trace.
 
 Partial results exit successfully because they contain usable rows. The CLI
 prints one completeness warning on standard error. Machine-readable standard

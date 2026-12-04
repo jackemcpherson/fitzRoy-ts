@@ -1130,6 +1130,7 @@ describe("AflApi", () => {
             ...live,
             resolveCompSeason: () => Effect.succeed(73),
             fetchSeasonMatchItems: () => Effect.succeed(inventory),
+            fetchRoundMatchItemsByNumber: () => Effect.succeed(inventory),
           };
         }),
       ).pipe(Layer.provide(aflApiWith([route], log)));
@@ -1154,7 +1155,240 @@ describe("AflApi", () => {
         // Exactly one token POST across both adapters, proving the cached
         // token on the shared client is reused.
         expect(log.urls.filter((url) => url.includes("WMCTok"))).toHaveLength(1);
+        // Only the lineup adapter fetches matchRoster; single-match player stats
+        // already gets team and match metadata from findSeasonMember.
+        expect(log.urls.filter((url) => url.includes("matchRoster"))).toHaveLength(1);
       }).pipe(Effect.provide(sharedClient));
+    });
+
+    it.effect("populates date, homeTeam, awayTeam, and team on matchId player stats", () => {
+      const playerStatsResponse = {
+        homeTeamPlayerStats: [
+          {
+            player: {
+              player: {
+                position: "FWD",
+                player: {
+                  playerId: "CD_I1",
+                  playerName: { givenName: "Shai", surname: "Bolton" },
+                },
+              },
+              jumperNumber: 29,
+            },
+            teamId: "CD_T999",
+            playerStats: { stats: { goals: 3.0, kicks: 15.0 } },
+          },
+        ],
+        awayTeamPlayerStats: [],
+      };
+
+      const inventory: readonly MatchItem[] = [
+        {
+          match: {
+            matchId: "CD_M1",
+            status: "CONCLUDED",
+            utcStartTime: "2025-03-13T08:30:00.000Z",
+            homeTeamId: "CD_T999",
+            awayTeamId: "CD_T30",
+            homeTeam: { name: "Richmond Tigers", teamId: "CD_T999" },
+            awayTeam: { name: "Carlton Blues", teamId: "CD_T30" },
+          },
+          round: { name: "Round 1", roundId: "CD_R202501401", roundNumber: 1 },
+        },
+      ];
+
+      const stubClient = Layer.effect(
+        AflApi,
+        Effect.gen(function* () {
+          const live = yield* AflApi;
+
+          return {
+            ...live,
+            resolveCompSeason: () => Effect.succeed(73),
+            fetchSeasonMatchItems: () => Effect.succeed(inventory),
+            fetchRoundMatchItemsByNumber: () => Effect.succeed(inventory),
+          };
+        }),
+      ).pipe(
+        Layer.provide(
+          aflApiWith([
+            byUrl((url) => {
+              if (url.includes("WMCTok")) return mockResponse(VALID_TOKEN);
+
+              if (url.includes("playerStats")) return mockResponse(playerStatsResponse);
+
+              return mockResponse({}, { status: 404 });
+            }),
+          ]),
+        ),
+      );
+
+      return Effect.gen(function* () {
+        const adapter = yield* aflApiPlayerStatsSource;
+
+        const result = yield* adapter.fetchPlayerStats({
+          source: "afl-api",
+          season: 2025,
+          matchId: "CD_M1",
+        });
+
+        expect(result.stats).toHaveLength(1);
+        expect(result.stats[0]?.team).toBe("Richmond");
+        expect(result.stats[0]?.homeTeam).toBe("Richmond");
+        expect(result.stats[0]?.awayTeam).toBe("Carlton");
+        expect(result.stats[0]?.date?.toISOString()).toBe("2025-03-13T08:30:00.000Z");
+      }).pipe(Effect.provide(stubClient));
+    });
+
+    it.effect(
+      "uses fetchRoundMatchItemsByNumber instead of fetchSeasonMatchItems when round is supplied",
+      () => {
+        let seasonInventoryCalls = 0;
+        let roundInventoryCalls = 0;
+
+        const playerStatsResponse = {
+          homeTeamPlayerStats: [],
+          awayTeamPlayerStats: [],
+        };
+
+        const inventory: readonly MatchItem[] = [
+          {
+            match: {
+              matchId: "CD_M1",
+              status: "CONCLUDED",
+              utcStartTime: "2025-03-13T08:30:00.000Z",
+              homeTeamId: "CD_T120",
+              awayTeamId: "CD_T30",
+              homeTeam: { name: "Richmond", teamId: "CD_T120" },
+              awayTeam: { name: "Carlton", teamId: "CD_T30" },
+            },
+            round: { name: "Round 1", roundId: "CD_R202501401", roundNumber: 1 },
+          },
+        ];
+
+        const stubClient = Layer.effect(
+          AflApi,
+          Effect.gen(function* () {
+            const live = yield* AflApi;
+
+            return {
+              ...live,
+              resolveCompSeason: () => Effect.succeed(73),
+              fetchSeasonMatchItems: () => {
+                seasonInventoryCalls++;
+
+                return Effect.succeed(inventory);
+              },
+              fetchRoundMatchItemsByNumber: () => {
+                roundInventoryCalls++;
+
+                return Effect.succeed(inventory);
+              },
+            };
+          }),
+        ).pipe(
+          Layer.provide(
+            aflApiWith([
+              byUrl((url) => {
+                if (url.includes("WMCTok")) return mockResponse(VALID_TOKEN);
+
+                if (url.includes("playerStats")) return mockResponse(playerStatsResponse);
+
+                return mockResponse({}, { status: 404 });
+              }),
+            ]),
+          ),
+        );
+
+        return Effect.gen(function* () {
+          const adapter = yield* aflApiPlayerStatsSource;
+
+          yield* adapter.fetchPlayerStats({
+            source: "afl-api",
+            season: 2025,
+            round: 1,
+            matchId: "CD_M1",
+          });
+
+          expect(roundInventoryCalls).toBe(1);
+          expect(seasonInventoryCalls).toBe(0);
+        }).pipe(Effect.provide(stubClient));
+      },
+    );
+
+    it.effect("skips upcoming matches when fetching round-scoped player stats", () => {
+      const log = requestLog();
+
+      const inventory: readonly MatchItem[] = [
+        {
+          match: {
+            matchId: "CD_M1",
+            status: "CONCLUDED",
+            utcStartTime: "2025-03-13T08:30:00.000Z",
+            homeTeamId: "CD_T120",
+            awayTeamId: "CD_T30",
+            homeTeam: { name: "Richmond", teamId: "CD_T120" },
+            awayTeam: { name: "Carlton", teamId: "CD_T30" },
+          },
+          round: { name: "Round 1", roundId: "CD_R202501401", roundNumber: 1 },
+        },
+        {
+          match: {
+            matchId: "CD_M2",
+            status: "SCHEDULED",
+            utcStartTime: "2025-03-15T08:30:00.000Z",
+            homeTeamId: "CD_T120",
+            awayTeamId: "CD_T30",
+            homeTeam: { name: "Richmond", teamId: "CD_T120" },
+            awayTeam: { name: "Carlton", teamId: "CD_T30" },
+          },
+          round: { name: "Round 1", roundId: "CD_R202501401", roundNumber: 1 },
+        },
+      ];
+
+      const stubClient = Layer.effect(
+        AflApi,
+        Effect.gen(function* () {
+          const live = yield* AflApi;
+
+          return {
+            ...live,
+            resolveCompSeason: () => Effect.succeed(73),
+            fetchRoundMatchItemsByNumber: () => Effect.succeed(inventory),
+          };
+        }),
+      ).pipe(
+        Layer.provide(
+          aflApiWith(
+            [
+              byUrl((url) => {
+                if (url.includes("WMCTok")) return mockResponse(VALID_TOKEN);
+
+                if (url.includes("playerStats/match/CD_M1")) {
+                  return mockResponse({ homeTeamPlayerStats: [], awayTeamPlayerStats: [] });
+                }
+
+                return mockResponse({}, { status: 404 });
+              }),
+            ],
+            log,
+          ),
+        ),
+      );
+
+      return Effect.gen(function* () {
+        const adapter = yield* aflApiPlayerStatsSource;
+
+        const result = yield* adapter.fetchPlayerStats({
+          source: "afl-api",
+          season: 2025,
+          round: 1,
+        });
+
+        expect(result.failedMatchIds).toEqual([]);
+        expect(log.urls.some((url) => url.includes("CD_M1"))).toBe(true);
+        expect(log.urls.some((url) => url.includes("CD_M2"))).toBe(false);
+      }).pipe(Effect.provide(stubClient));
     });
   });
 });

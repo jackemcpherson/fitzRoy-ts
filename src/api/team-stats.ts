@@ -23,7 +23,7 @@ import type { TeamStatsEntry, TeamStatsQuery } from "../types";
  *
  * @example
  * ```ts
- * const result = await fetchTeamStats({ source: "footywire", season: 2024 });
+ * const entries = yield* fetchTeamStats({ source: "footywire", season: 2024 });
  * ```
  */
 export function fetchTeamStats(

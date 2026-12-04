@@ -9,7 +9,6 @@
 import { parseHtml } from "../lib/parse-html";
 import { parseFloatOr0, safeIntOrZero } from "../lib/parse-utils";
 import { normaliseTeamName } from "../lib/team-mapping";
-import { normaliseVenueName } from "../lib/venue-mapping";
 import type { PlayerStats } from "../types";
 
 /** Column indices for the basic stats table header. */
@@ -96,15 +95,6 @@ interface RawAdvancedRow {
   readonly intercepts: number;
   readonly tacklesInside50: number;
   readonly timeOnGroundPercentage: number;
-}
-
-/** Match details extracted from the page metadata. */
-interface MatchDetails {
-  readonly round: string;
-  readonly venue: string;
-  readonly dateStr: string;
-  readonly homeTeam: string;
-  readonly awayTeam: string;
 }
 
 /** Clean player name (remove sub arrows and whitespace). */
@@ -237,38 +227,6 @@ function parseAdvancedRow(cells: string[]): RawAdvancedRow | null {
     intercepts: safeIntOrZero(cells[15] ?? "0"),
     tacklesInside50: safeIntOrZero(cells[16] ?? "0"),
     timeOnGroundPercentage: parseFloatOr0(cells[17] ?? "0"),
-  };
-}
-
-/** Extract match details from the page. */
-export function extractMatchDetails(html: string): MatchDetails {
-  const $ = parseHtml(html);
-
-  const lnorms = $(".lnorm")
-    .map((_, el) => $(el).text().trim())
-    .get();
-
-  // lnorm[0]: "Round 0, SCG, Attendance: 40012"
-  // lnorm[1]: "Thursday, 7th March 2024, 7:30 PM AEDT"
-  const detailLine = lnorms[0] ?? "";
-  const dateLine = lnorms[1] ?? "";
-
-  const parts = detailLine.split(",").map((s) => s.trim());
-  const round = parts[0] ?? "";
-  const venue = normaliseVenueName(parts[1] ?? "");
-
-  // Extract teams from the score table
-  const scoreTable = $("#matchscoretable");
-  const teamRows = scoreTable.find("tr").slice(1); // skip header
-  const homeTeam = normaliseTeamName($(teamRows[0]).find("td").first().text().trim());
-  const awayTeam = normaliseTeamName($(teamRows[1]).find("td").first().text().trim());
-
-  return {
-    round,
-    venue,
-    dateStr: dateLine,
-    homeTeam,
-    awayTeam,
   };
 }
 

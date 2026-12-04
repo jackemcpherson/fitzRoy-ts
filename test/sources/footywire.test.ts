@@ -111,6 +111,23 @@ describe("parseMatchList", () => {
     expect(results).toHaveLength(1);
     expect(results[0]?.attendance).toBe(0);
   });
+
+  it("uses FW_SYNTH_ fallback matchId when score cell has no mid= link", () => {
+    const html = `<html><body><table>
+      <tr><td colspan="7">Round 5</td></tr>
+      <tr>
+        <td class="data">Sat 1 May 7:30pm</td>
+        <td class="data"><a>Hawthorn</a><a>Geelong Cats</a></td>
+        <td class="data">MCG</td>
+        <td class="data">42000</td>
+        <td class="data">82-69</td>
+      </tr>
+    </table></body></html>`;
+
+    const results = parseMatchList(html, 2025);
+    expect(results).toHaveLength(1);
+    expect(results[0]?.matchId).toBe("FW_SYNTH_2025_R5_G1");
+  });
 });
 
 describe("parseFixtureList (#122)", () => {

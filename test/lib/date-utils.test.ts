@@ -1,7 +1,14 @@
 import { Result } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import { localToUtc, parseDate, toAestString } from "../../src/lib/date-utils";
+import {
+  localToUtc,
+  parseDate,
+  resolveDefaultSeason,
+  toAestString,
+} from "../../src/lib/date-utils";
 import { DstGapError } from "../../src/lib/errors";
+import { normaliseVenueName } from "../../src/lib/venue-mapping";
+import { resolveVenueTimezone } from "../../src/lib/venue-timezones";
 
 describe("parseDate (canonical)", () => {
   // AFL API — ISO without Z (utcStartTime)
@@ -250,5 +257,27 @@ describe("toAestString", () => {
     expect(result).toContain("4:00");
     expect(result).toContain("pm");
     expect(result).toContain("Jul");
+  });
+});
+
+describe("resolveDefaultSeason", () => {
+  it("returns current year for AFLM and previous year for AFLW", () => {
+    const year = new Date().getFullYear();
+    expect(resolveDefaultSeason("AFLM")).toBe(year);
+    expect(resolveDefaultSeason("AFLW")).toBe(year - 1);
+  });
+});
+
+describe("venue mapping and timezones", () => {
+  it("maps Ninja Stadium to Blundstone Arena (Hobart) and Summit Sports Park / Adelaide Hills to Adelaide", () => {
+    expect(normaliseVenueName("Ninja Stadium")).toBe("Blundstone Arena");
+    expect(resolveVenueTimezone(normaliseVenueName("Ninja Stadium"))).toBe("Australia/Hobart");
+
+    expect(normaliseVenueName("Summit Sports Park")).toBe("Summit Sports Park");
+    expect(normaliseVenueName("Adelaide Hills")).toBe("Summit Sports Park");
+    expect(resolveVenueTimezone(normaliseVenueName("Summit Sports Park"))).toBe(
+      "Australia/Adelaide",
+    );
+    expect(resolveVenueTimezone(normaliseVenueName("Barossa Park"))).toBe("Australia/Adelaide");
   });
 });

@@ -3,7 +3,13 @@ import { Effect, Layer } from "effect";
 import { ScrapeError } from "../../../src/lib/errors";
 import { footyWirePlayerStatsSource } from "../../../src/sources/adapters/footywire";
 import { FootyWireLive } from "../../../src/sources/footywire";
-import { fixtureHttp, fixtureText, type Route } from "../../support/http";
+import {
+  fixtureHttp,
+  fixtureText,
+  requestLog,
+  type RequestLog,
+  type Route,
+} from "../../support/http";
 
 const matchListHtml = fixtureText("footywire-match-list.html");
 
@@ -15,7 +21,7 @@ const advancedStatsHtml = fixtureText("footywire-match-stats-advanced-11174.html
  * The live FootyWire client serving the season match list and per-match
  * stats pages, failing the stats pages for the given match IDs.
  */
-function footyWireServing(failingMids: readonly string[]) {
+function footyWireServing(failingMids: readonly string[], log?: RequestLog) {
   const routes: Route[] = [
     ["ft_match_list", { body: matchListHtml }],
     ...failingMids.map((mid): Route => [`mid=${mid}`, { status: 404 }]),
@@ -23,7 +29,7 @@ function footyWireServing(failingMids: readonly string[]) {
     ["ft_match_statistics", { body: basicStatsHtml }],
   ];
 
-  return FootyWireLive.pipe(Layer.provide(fixtureHttp(routes)));
+  return FootyWireLive.pipe(Layer.provide(fixtureHttp(routes, log ? { log } : undefined)));
 }
 
 describe("footyWirePlayerStatsSource (COR-03 partial-result envelope)", () => {
@@ -67,4 +73,42 @@ describe("footyWirePlayerStatsSource (COR-03 partial-result envelope)", () => {
       ),
     ),
   );
+
+  it.effect("scrapes only the requested match when matchId is supplied", () => {
+    const log = requestLog();
+
+    return Effect.gen(function* () {
+      const source = yield* footyWirePlayerStatsSource;
+
+      const data = yield* source.fetchPlayerStats({
+        source: "footywire",
+        season: 2025,
+        matchId: "FW_11193",
+      });
+
+      expect(data.stats.length).toBeGreaterThan(0);
+      expect(data.stats.every((row) => row.matchId === "FW_11193")).toBe(true);
+      expect(log.urls.filter((url) => url.includes("ft_match_statistics"))).toEqual([
+        "https://www.footywire.com/afl/footy/ft_match_statistics?mid=11193",
+        "https://www.footywire.com/afl/footy/ft_match_statistics?mid=11193&advv=Y",
+      ]);
+    }).pipe(Effect.provide(footyWireServing([], log)));
+  });
+
+  it.effect("skips scraping when matchId lacks the canonical FW_ prefix", () => {
+    const log = requestLog();
+
+    return Effect.gen(function* () {
+      const source = yield* footyWirePlayerStatsSource;
+
+      const data = yield* source.fetchPlayerStats({
+        source: "footywire",
+        season: 2025,
+        matchId: "11193",
+      });
+
+      expect(data).toEqual({ stats: [], failedMatchIds: [] });
+      expect(log.urls.some((url) => url.includes("ft_match_statistics"))).toBe(false);
+    }).pipe(Effect.provide(footyWireServing([], log)));
+  });
 });

@@ -51,8 +51,3 @@ export function toVenueIso(date: Date, timeZone: string = DEFAULT_DISPLAY_TZ): s
 
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:${get("second")}${sign}${hours}:${minutes}`;
 }
-
-/** Format a Date as an ISO 8601 string in AEST/AEDT (e.g. `2026-04-09T09:40:00+10:00`). */
-export function toAestIso(date: Date): string {
-  return toVenueIso(date, DEFAULT_DISPLAY_TZ);
-}

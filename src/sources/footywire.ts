@@ -348,6 +348,7 @@ export function parseMatchList(html: string, year: number): Result.Result<Match[
   let lastHARound = 0;
   let currentRoundType: RoundType = "HomeAndAway";
   let currentRoundName = "";
+  let gameNumber = 0;
 
   // Each row is either a round header (colspan=7) or a match row
   $("tr").each((_i, row) => {
@@ -393,6 +394,8 @@ export function parseMatchList(html: string, year: number): Result.Result<Match[
     const homeTeam = normaliseTeamName($(teamLinks[0]).text().trim());
     const awayTeam = normaliseTeamName($(teamLinks[1]).text().trim());
 
+    gameNumber++;
+
     // Parse score (format: "82-69")
     const scoreText = scoreCell.text().trim();
     const scoreMatch = /(\d+)-(\d+)/.exec(scoreText);
@@ -405,7 +408,10 @@ export function parseMatchList(html: string, year: number): Result.Result<Match[
     // Parse match ID from score link
     const scoreLink = scoreCell.find("a").attr("href") ?? "";
     const midMatch = /mid=(\d+)/.exec(scoreLink);
-    const matchId = midMatch?.[1] ? `FW_${midMatch[1]}` : `FW_${year}_R${currentRound}_${homeTeam}`;
+
+    const matchId = midMatch?.[1]
+      ? `FW_${midMatch[1]}`
+      : `FW_SYNTH_${year}_R${currentRound}_G${gameNumber}`;
 
     // Parse date with venue tz so non-Melbourne games (Brisbane, Perth, Adelaide)
     // produce the correct UTC instant.
@@ -774,7 +780,7 @@ function mergeTeamAndOppStats(
 // FootyWire team slug mapping
 // ---------------------------------------------------------------------------
 
-/** Map canonical team names to FootyWire URL slugs (used in `th-SLUG` pages). */
+/** Map canonical team names to FootyWire URL slugs (used in `tp-SLUG` pages). */
 const FOOTYWIRE_SLUG_MAP: ReadonlyMap<string, string> = new Map([
   ["Adelaide Crows", "adelaide-crows"],
   ["Brisbane Lions", "brisbane-lions"],
@@ -817,12 +823,12 @@ function normaliseDob(raw: string): string | null {
 }
 
 /**
- * Parse FootyWire team history HTML into player detail objects.
+ * Parse FootyWire team players HTML into player detail objects.
  *
- * The team history page (`th-TEAM`) has a table with columns:
+ * The team players page (`tp-TEAM`) has a table with columns:
  * No, Surname, First Name, Games, Age, DOB, Height, Origin, Pos1, Pos2
  *
- * @param html - Raw HTML from the FootyWire team history page.
+ * @param html - Raw HTML from the FootyWire team players page.
  * @param teamName - Canonical team name.
  * @returns Array of player details.
  */

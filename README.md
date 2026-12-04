@@ -42,12 +42,14 @@ with `FitzroyLive`, which provides the source services and the HTTP policy:
 
 ```typescript
 import { Effect } from "effect";
-import { FitzroyLive, fetchMatches, resolveDefaultSeason } from "fitzroy";
+import { FitzroyLive, fetchMatches, resolveDefaultSeasonForCompetition } from "fitzroy";
 
-const season = resolveDefaultSeason("AFLM");
+const program = Effect.gen(function* () {
+  const season = yield* resolveDefaultSeasonForCompetition("AFLM");
+  const matches = yield* fetchMatches({ source: "afl-api", season });
 
-const program = fetchMatches({ source: "afl-api", season }).pipe(
-  Effect.map((matches) => `${matches.length} matches in ${season}`),
+  return `${matches.length} matches in ${season}`;
+}).pipe(
   Effect.catchTag("AflApiError", (error) => Effect.succeed(`AFL API failed: ${error.message}`)),
 );
 
@@ -96,8 +98,8 @@ fixture-backed `fetch`, or provide a stub for one source service such as
 Every function fails with a `SourceError`. `FitzroyLive` provides every
 requirement.
 
-Examples for each, inside `Effect.gen` (using `resolveDefaultSeason` so the
-snippets stay stable year-on-year):
+Examples for each, inside `Effect.gen` (using
+`resolveDefaultSeasonForCompetition` so the snippets stay stable year-on-year):
 
 ```typescript
 import { Effect } from "effect";
@@ -113,12 +115,12 @@ import {
   fetchSquad,
   fetchTeamStats,
   fetchTeams,
-  resolveDefaultSeason,
+  resolveDefaultSeasonForCompetition,
 } from "fitzroy";
 
-const season = resolveDefaultSeason("AFLM");
-
 const program = Effect.gen(function* () {
+  const season = yield* resolveDefaultSeasonForCompetition("AFLM");
+
   // Coach assignments use AFL Tables by default; partial page failures remain
   // visible in `completeness` instead of dropping successful assignments.
   yield* fetchMatchCoaches({ season, team: "Carlton" });
@@ -181,13 +183,36 @@ Available exports include `MatchItemListSchema`, `PlayerStatsListSchema`,
 `CompetitionListSchema`, `SquiggleGameSchema`, and the full suite of AFL API CFS
 response schemas. See `src/schemas.ts` for the complete list.
 
+## Explicit Competition Seasons in Version 6
+
+Use `fetchSeasons(competition)` to discover canonical season keys, calendar
+years, display names and provider season IDs. Ordinary seasons accept either
+`2026` or `"2026"`. AFLW's two 2022 seasons require `"2022-S6"` or `"2022-S7"`.
+A bare AFLW `2022` fails with `AmbiguousSeasonError` and its `validSelectors`.
+Competition remains separate from the season key.
+
+```typescript
+import { fetchMatches, fetchSeasons } from "fitzroy";
+
+const seasons = yield* fetchSeasons("AFLW");
+const matches = yield* fetchMatches({
+  source: "afl-api",
+  competition: "AFLW",
+  season: "2022-S7",
+});
+```
+
+The `seasons` CLI command exposes discovery. Match-ID shortcuts validate the
+selected competition and season. Returned records retain the numeric calendar
+year and add `seasonKey`. Use that key when joining or grouping season data.
+
 ## CLI
 
 ```bash
 # Install globally
 npm install -g fitzroy
 
-# Six top-level commands, all sharing a uniform "drill in by adding flags" UX:
+# Seven top-level commands, all sharing a uniform "drill in by adding flags" UX:
 
 # Matches (subsumes the old `matches` and `fixture` commands)
 fitzroy match --season 2025 --round 1
@@ -212,6 +237,9 @@ fitzroy player --team Carlton -s 2025
 fitzroy awards --type brownlow -s 2024
 fitzroy awards --type coleman  -s 2025 --limit 10
 fitzroy awards --type coaches  -s 2024 --round 3
+
+# Canonical competition seasons
+fitzroy seasons --competition AFLW
 
 # Output formats
 fitzroy match --season 2025 --json    # JSON (default when piped)
@@ -240,26 +268,3 @@ output envelopes, and partial-failure behaviour.
 ## License
 
 [MIT](LICENSE)
-
-## Explicit Competition Seasons in Version 6
-
-Use `fetchSeasons(competition)` to discover canonical season keys, calendar
-years, display names and provider season IDs. Ordinary seasons accept either
-`2026` or `"2026"`. AFLW's two 2022 seasons require `"2022-S6"` or `"2022-S7"`.
-A bare AFLW `2022` fails with `AmbiguousSeasonError` and its `validSelectors`.
-Competition remains separate from the season key.
-
-```typescript
-import { fetchMatches, fetchSeasons } from "fitzroy";
-
-const seasons = yield* fetchSeasons("AFLW");
-const matches = yield* fetchMatches({
-  source: "afl-api",
-  competition: "AFLW",
-  season: "2022-S7",
-});
-```
-
-The `seasons` CLI command exposes discovery. Match-ID shortcuts validate the
-selected competition and season. Returned records retain the numeric calendar
-year and add `seasonKey`. Use that key when joining or grouping season data.

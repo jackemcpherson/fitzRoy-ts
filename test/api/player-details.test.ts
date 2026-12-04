@@ -239,3 +239,45 @@ describe("fetchPlayerDetails scope", () => {
     ),
   );
 });
+
+describe("fetchPlayerDetails competition team discovery", () => {
+  it.effect("uses fetchTeams for non-AFLM all-teams requests instead of AFL_SENIOR_TEAMS", () => {
+    const calls: SquadQuery[] = [];
+
+    const vflTeamsResponse = JSON.stringify({
+      teams: [
+        { id: 101, name: "Williamstown", abbreviation: "WILL", teamType: "VFL_MEN" },
+        { id: 102, name: "Werribee", abbreviation: "WERR", teamType: "VFL_MEN" },
+      ],
+    });
+
+    return Effect.gen(function* () {
+      const result = yield* fetchPlayerDetails({
+        source: "afl-api",
+        competition: "VFL",
+        season: 2024,
+      });
+
+      expect(calls.map((c) => c.team)).toEqual(["Williamstown", "Werribee"]);
+      expect(result.failedTeams).toEqual([]);
+    }).pipe(
+      Effect.provide(
+        squadRegistry(
+          "afl-api",
+          (query) =>
+            Effect.succeed({
+              teamId: query.team,
+              teamName: query.team,
+              season: 2024,
+              scope: "season",
+              players: [],
+              competition: "VFL",
+              source: "afl-api",
+            }),
+          calls,
+        ),
+      ),
+      Effect.provide(fixtureFitzroy([["/teams?", { body: vflTeamsResponse }]])),
+    );
+  });
+});

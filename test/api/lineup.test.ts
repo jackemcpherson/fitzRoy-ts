@@ -37,6 +37,7 @@ const aflApiWithInventory = Layer.effect(
       ...live,
       resolveCompSeason: () => Effect.succeed(73),
       fetchSeasonMatchItems: () => Effect.succeed([seasonMember]),
+      fetchRoundMatchItemsByNumber: () => Effect.succeed([seasonMember]),
     };
   }),
 );
@@ -99,6 +100,20 @@ describe("fetchLineup public API", () => {
       );
 
       expect(error.message).toContain("afl-tables does not provide lineup");
+    }).pipe(Effect.provide(fixtureFitzroy())),
+  );
+
+  it.effect("fails for non-afl-api source (squiggle)", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(
+        fetchLineup({
+          source: "squiggle",
+          season: 2025,
+          round: 1,
+        }),
+      );
+
+      expect(error.message).toContain("squiggle does not provide lineup");
     }).pipe(Effect.provide(fixtureFitzroy())),
   );
 

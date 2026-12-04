@@ -16,7 +16,7 @@ Out of scope: pre-1990 AFLM (VFL era), pre-2021 VFL/VFLW, state leagues
 (SANFL, WAFL), talent leagues (U18), AFL preseason/Origin/Indigenous All Stars
 (separate competitions in the AFL API).
 
-## User-facing commands (six)
+## User-facing commands (seven)
 
 Every command shares one UX idiom: **drill in by adding flags** from a uniform
 vocabulary (`-s/--season`, `-r/--round`, `--team`, `--source`, `--competition`).
@@ -30,6 +30,7 @@ Operation-specific filters extend the set per command.
 | `stats`   | performance numbers; `--by player` (default) or `--by team`       |
 | `ladder`  | standings                                                         |
 | `awards`  | season recognitions; `--type {brownlow,coleman,coaches,all-australian,rising-star}` |
+| `seasons` | canonical competition seasons and provider season identifiers    |
 
 ## Canonical domain types
 
@@ -70,13 +71,13 @@ URL building, response parsing) live in the adapter, not the api layer.
 - `capabilities.ts` — the per-capability interfaces
 - `coverage.ts` — `SeasonRange`, `CoverageMap`, `checkCoverage` helper, structured errors
 - `registry.ts` — per-capability `Map<DataSource, Adapter>`s with register/get/list helpers
-- `{afl-api, footywire, afl-tables, squiggle, fryzigg}.ts` — one file per source, with one class per capability the source satisfies (e.g. `AflApiMatchSource`, `AflApiPlayerStatsSource`, `AflApiSquadSource`, `AflApiLineupSource`, `AflApiLadderSource`)
-- `index.ts` — bootstrap that instantiates each adapter, registers it, and re-exports the public surface
+- `{afl-api, footywire, afl-tables, squiggle, fryzigg}.ts` — one file per source, with one Effect adapter per capability the source satisfies (e.g. `aflApiMatchSource`, `aflApiPlayerStatsSource`, `aflApiSquadSource`, `aflApiLineupSource`, `aflApiLadderSource`)
+- `index.ts` — `SourceRegistry` service and `SourceRegistryLive` layer that builds and registers each adapter
 
-Per-capability classes (rather than one fat per-source class) exist because
+Per-capability adapters (rather than one fat per-source object) exist because
 coverage genuinely varies per operation: AFL Tables matches go back to 1897,
 but its player stats only start ~1965; AFL Tables ladder is *computed* from
-match results, so it inherits match coverage. Each capability class declares
+match results, so it inherits match coverage. Each capability adapter declares
 its own `coverage` map.
 
 ### No silent cross-source fallback

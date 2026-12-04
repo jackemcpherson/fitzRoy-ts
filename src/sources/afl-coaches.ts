@@ -38,16 +38,20 @@ const AFLM_LAST_HA_ROUND: ReadonlyMap<number, number> = new Map([
   [2011, 24],
   // 2023: 24 H&A rounds — Gary Ayres jump at round 25 (probe confirmed).
   [2023, 24],
-  // 2024–2025: 25 H&A rounds — Gary Ayres jump at round 26 (probe confirmed).
+  // 2024–2026: 25 H&A rounds (Opening Round + 24 rounds) — Gary Ayres jump at round 26.
   [2024, 25],
   [2025, 25],
+  [2026, 25],
 ]);
 
 /**
  * Default last home-and-away round for AFLM seasons not listed in
  * {@link AFLM_LAST_HA_ROUND}. Covers 2012–2022 (probe confirmed 2012, 2015, 2017, 2019).
+ * From 2027 onward, AFLM has no Opening Round and runs 24 H&A rounds (23 games + byes).
  */
 const DEFAULT_LAST_HA_ROUND = 23;
+
+const POST_OPENING_ROUND_LAST_HA_ROUND = 24;
 
 /**
  * Returns `true` if the given round is a finals round for AFLM.
@@ -64,7 +68,8 @@ const DEFAULT_LAST_HA_ROUND = 23;
  * @returns `true` if `round` exceeds the last home-and-away round for that season.
  */
 export function isFinalsRound(season: number, round: number): boolean {
-  const lastHa = AFLM_LAST_HA_ROUND.get(season) ?? DEFAULT_LAST_HA_ROUND;
+  const defaultLastHa = season >= 2027 ? POST_OPENING_ROUND_LAST_HA_ROUND : DEFAULT_LAST_HA_ROUND;
+  const lastHa = AFLM_LAST_HA_ROUND.get(season) ?? defaultLastHa;
 
   return round > lastHa;
 }

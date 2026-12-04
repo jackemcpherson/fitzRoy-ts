@@ -12,7 +12,6 @@ const IGNORED = [
   ".claude/**",
   ".agents/**",
   ".rumdl_cache/**",
-  ".wrangler/**",
   "dist/**",
   "build/**",
   "coverage/**",

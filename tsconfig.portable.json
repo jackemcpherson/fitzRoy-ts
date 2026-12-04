@@ -1,6 +1,6 @@
 // Portability gate (MNT-06): proves the library core (src/ minus the CLI)
 // compiles against Web Standard APIs only — no Node.js type definitions.
-// Run via `npm run typecheck:portable`.
+// Run via `vp run typecheck:portable`.
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {

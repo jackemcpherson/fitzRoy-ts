@@ -44,10 +44,10 @@ The codebase follows a "pure core, effectful shell" pattern:
 - **`src/layers.ts`** — `FitzroyLive` and `SourcesLive` layer composition
 - **`src/sources/`** — Data source services (effectful shell), each a `Context.Service` plus `*Live` layer over `SourceHttp`; `src/sources/adapters/` holds per-capability adapters and `SourceRegistryLive`
 - **`src/transforms/`** — Pure response normalisation and data flattening
-- **`src/api/`** — Public API functions (fetchMatchResults, fetchPlayerStats, etc.)
+- **`src/api/`** — Public API functions (fetchMatches, fetchPlayerStats, etc.)
 - **`src/lib/`** — Shared utilities: `http.ts` (`SourceHttp`, timeout and retry policy), `batched.ts` (polite batching), `decode.ts` (boundary decoding), `errors.ts` (tagged errors), `validation/` (upstream wire schemas), `team-mapping.ts` (team name normalisation), `date-utils.ts` (AEST/AEDT-aware dates)
 - **`src/cli.ts`** — CLI entry point (shebang, root command, error boundary). NOT importable from `src/index.ts`.
-- **`src/cli/commands/`** — Citty subcommands (team, player, match, stats, ladder, awards)
+- **`src/cli/commands/`** — Citty subcommands (team, player, match, stats, ladder, awards, seasons)
 - **`src/cli/formatters/`** — Output formatters (table, JSON, CSV) and format dispatcher
 - **`src/cli/ui.ts`** — Spinner and summary helpers wrapping @clack/prompts
 - **`test/fixtures/`** — Fixture data for snapshot-based tests (no live API calls)
@@ -142,7 +142,7 @@ This project uses Ralph — an autonomous iteration loop for completing user sto
 **Iteration process:**
 1. Pick highest-priority story where `passes: false`
 2. Implement the story
-3. Run quality checks: `npx vp check && npm run typecheck:portable && npx vp test`
+3. Run quality checks: `vp check && vp run typecheck:portable && vp test`
 4. Fix failures and re-run (up to 3 attempts)
 5. Commit: `feat: [Story ID] - [Story Title]`
 6. Update the plan's status row in `plans/README.md` and append to PROGRESS.txt

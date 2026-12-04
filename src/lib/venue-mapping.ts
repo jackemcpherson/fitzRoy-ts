@@ -38,7 +38,7 @@ const VENUE_ALIASES: ReadonlyArray<readonly [canonical: string, ...aliases: stri
   ["Perth Stadium", "Optus Stadium"],
   ["Adelaide Oval"],
   ["Manuka Oval", "Corroboree Group Oval Manuka"],
-  ["Blundstone Arena", "Bellerive Oval"],
+  ["Blundstone Arena", "Bellerive Oval", "Ninja Stadium"],
   ["UTAS Stadium", "York Park", "University of Tasmania Stadium", "Aurora Stadium"],
   ["TIO Stadium", "Marrara Oval"],
   ["Traeger Park", "TIO Traeger Park"],
@@ -51,8 +51,8 @@ const VENUE_ALIASES: ReadonlyArray<readonly [canonical: string, ...aliases: stri
   ["Football Park", "AAMI Stadium"],
   ["Princes Park", "Ikon Park"],
   ["Blacktown International Sportspark"],
-  ["Barossa Park", "Barossa Oval", "Adelaide Hills"],
-  ["Ninja Stadium", "Summit Sports Park"],
+  ["Barossa Park", "Barossa Oval"],
+  ["Summit Sports Park", "Adelaide Hills"],
 ];
 
 /**

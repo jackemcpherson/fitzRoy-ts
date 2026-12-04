@@ -1,4 +1,3 @@
-import { canonicalSeasonKey, seasonYear } from "../lib/seasons";
 /**
  * Public API for fetching AFL season-recognition data.
  *
@@ -8,8 +7,9 @@ import { canonicalSeasonKey, seasonYear } from "../lib/seasons";
  * heterogeneity is hidden from the caller.
  */
 
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import { ScrapeError, type SourceError } from "../lib/errors";
+import { canonicalSeasonKey, seasonYear } from "../lib/seasons";
 import { normaliseTeamName } from "../lib/team-mapping";
 import { AflCoaches, isFinalsRound } from "../sources/afl-coaches";
 import type { SourceRegistry } from "../sources/adapters/index";
@@ -38,7 +38,7 @@ const FOOTYWIRE_BASE = "https://www.footywire.com/afl/footy";
  *
  * @param query - Award type and season; some award types accept additional
  * filters (see {@link AwardQuery}).
- * @returns Award rows and any coaches rounds that failed.
+ * @returns Award rows and any rounds that failed.
  *
  * @example
  * ```ts
@@ -51,13 +51,16 @@ export function fetchAwards(
   query: AwardQuery,
 ): Effect.Effect<AwardResult, SourceError, AwardServices> {
   return Effect.gen(function* () {
-    yield* Effect.fromResult(canonicalSeasonKey(query.competition ?? "AFLM", query.season));
+    const seasonKey = yield* Effect.fromResult(
+      canonicalSeasonKey(query.competition ?? "AFLM", query.season),
+    );
+
     const result = yield* fetchAwardsRaw(query);
 
     return {
       awards: applyAwardFilters(result.awards, query).map((row) => ({
         ...row,
-        seasonKey: String(query.season),
+        seasonKey,
       })),
       failedRounds: result.failedRounds,
     };
@@ -121,7 +124,7 @@ function fetchAwardsRaw(query: AwardQuery): Effect.Effect<AwardResult, SourceErr
       return fetchCoachesVotes(query);
 
     case "coleman":
-      return withCompleteAwardResult(fetchColemanLeaderboard(query));
+      return fetchColemanLeaderboard(query);
 
     default:
       return Effect.fail(
@@ -140,9 +143,7 @@ function withCompleteAwardResult<R>(
 }
 
 /**
- * Apply `--team` and `--limit` filters that the per-award branches don't
- * already apply themselves (coaches applies team; coleman applies limit).
- * Idempotent — safe to call after branches that have already filtered.
+ * Apply post-fetch `--team` and `--limit` filters across all award types.
  */
 function applyAwardFilters(entries: readonly Award[], query: AwardQuery): Award[] {
   let result: readonly Award[] = entries;
@@ -267,13 +268,6 @@ function fetchCoachesVotes(query: AwardQuery): Effect.Effect<AwardResult, Source
       failedRounds = season.failedRounds;
     }
 
-    if (query.team != null) {
-      const target = normaliseTeamName(query.team);
-      votes = votes.filter(
-        (v) => normaliseTeamName(v.homeTeam) === target || normaliseTeamName(v.awayTeam) === target,
-      );
-    }
-
     return { awards: [...votes], failedRounds };
   });
 }
@@ -287,7 +281,7 @@ function fetchCoachesVotes(query: AwardQuery): Effect.Effect<AwardResult, Source
  */
 function fetchColemanLeaderboard(
   query: AwardQuery,
-): Effect.Effect<Award[], SourceError, SourceRegistry> {
+): Effect.Effect<AwardResult, SourceError, SourceRegistry> {
   return Effect.gen(function* () {
     const competition = query.competition ?? "AFLM";
 
@@ -300,32 +294,75 @@ function fetchColemanLeaderboard(
       );
     }
 
-    const [matches, stats] = yield* Effect.all(
-      [
-        fetchMatches({
-          source: "afl-api",
-          season: query.season,
-          competition,
-          status: "Complete",
-        }),
-        fetchPlayerStats({
-          source: "afl-api",
-          season: query.season,
-          competition,
-        }),
-      ],
-      { concurrency: 2 },
-    );
-
-    const homeAndAwayMatchIds = new Set(
-      matches.filter((match) => match.roundType === "HomeAndAway").map((match) => match.matchId),
-    );
-
-    return rankColemanFromStats(
-      stats.stats.filter((stats) => homeAndAwayMatchIds.has(stats.matchId)),
-      seasonYear(query.season),
+    const matches = yield* fetchMatches({
+      source: "afl-api",
+      season: query.season,
       competition,
+      status: "Complete",
+    });
+
+    const homeAndAwayMatches = matches.filter((match) => match.roundType === "HomeAndAway");
+
+    if (homeAndAwayMatches.length === 0) {
+      return { awards: [], failedRounds: [] };
+    }
+
+    const homeAndAwayMatchIds = new Set(homeAndAwayMatches.map((match) => match.matchId));
+
+    const homeAndAwayRounds = [
+      ...new Set(homeAndAwayMatches.map((match) => match.roundNumber)),
+    ].sort((a, b) => a - b);
+
+    // Run rounds sequentially because each fetchPlayerStats call already batches
+    // match requests at concurrency 5 (ADR-0003).
+    const roundResults = yield* Effect.all(
+      homeAndAwayRounds.map((round) =>
+        Effect.result(
+          fetchPlayerStats({
+            source: "afl-api",
+            season: query.season,
+            competition,
+            round,
+          }),
+        ).pipe(Effect.map((result) => ({ round, result }))),
+      ),
+      { concurrency: 1 },
     );
+
+    const failures = roundResults.flatMap(({ result }) =>
+      Result.isFailure(result) ? [result.failure] : [],
+    );
+
+    const firstFailure = failures[0];
+
+    if (firstFailure !== undefined && failures.length === roundResults.length) {
+      return yield* Effect.fail(firstFailure);
+    }
+
+    const allStats: PlayerStats[] = [];
+    const failedRounds: number[] = [];
+
+    for (const { round, result } of roundResults) {
+      if (Result.isFailure(result)) {
+        failedRounds.push(round);
+        continue;
+      }
+
+      for (const row of result.success.stats) {
+        if (homeAndAwayMatchIds.has(row.matchId)) {
+          allStats.push(row);
+        }
+      }
+
+      if (result.success.failedMatchIds.some((id) => homeAndAwayMatchIds.has(id))) {
+        failedRounds.push(round);
+      }
+    }
+
+    return {
+      awards: rankColemanFromStats(allStats, seasonYear(query.season), competition),
+      failedRounds,
+    };
   });
 }
 

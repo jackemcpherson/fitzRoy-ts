@@ -1,12 +1,12 @@
-import { seasonYear } from "../../lib/seasons";
 /**
  * Squiggle source adapters.
  *
  * Squiggle covers AFLM only, from 2012+. Other capabilities (Ladder)
- * declare their own coverage in their own classes.
+ * declare their own coverage in their own adapters.
  */
 
 import { Effect } from "effect";
+import { seasonYear } from "../../lib/seasons";
 import {
   transformSquiggleGamesToFixture,
   transformSquiggleStandings,

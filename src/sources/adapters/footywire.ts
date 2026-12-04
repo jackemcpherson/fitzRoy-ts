@@ -110,8 +110,14 @@ export const footyWirePlayerStatsSource: Effect.Effect<PlayerStatsSource, never,
           const season = seasonYear(query.season);
           const ids = yield* client.fetchSeasonMatchIds(season);
 
-          const entries =
+          let entries =
             query.round != null ? ids.filter((e) => e.roundNumber === query.round) : ids;
+
+          if (query.matchId != null) {
+            if (!query.matchId.startsWith("FW_")) return { stats: [], failedMatchIds: [] };
+            const rawMatchId = query.matchId.slice(3);
+            entries = entries.filter((e) => e.matchId === rawMatchId);
+          }
 
           if (entries.length === 0) return { stats: [], failedMatchIds: [] };
 

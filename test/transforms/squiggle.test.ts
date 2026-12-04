@@ -8,7 +8,6 @@ import {
 } from "../../src/lib/squiggle-validation";
 import {
   transformSquiggleGamesToFixture,
-  transformSquiggleGamesToResults,
   transformSquiggleStandings,
 } from "../../src/transforms/squiggle";
 
@@ -19,60 +18,8 @@ function loadJson(filename: string): Schema.Json {
 }
 
 describe("Squiggle transforms", () => {
-  describe("transformSquiggleGamesToResults", () => {
-    it("transforms completed games with all fields", () => {
-      const raw = loadJson("squiggle-games-2024-r1.json");
-      const parsed = Schema.decodeUnknownSync(SquiggleGamesResponseSchema)(raw);
-      const results = transformSquiggleGamesToResults(parsed.games, 2024);
-
-      expect(results.length).toBeGreaterThan(0);
-
-      const first = results[0];
-      expect(first).toBeDefined();
-
-      if (!first) return;
-
-      // Identity and metadata
-      expect(first.season).toBe(2024);
-      expect(first.roundNumber).toBe(1);
-      expect(first.source).toBe("squiggle");
-      expect(first.status).toBe("Complete");
-      expect(first.matchId).toMatch(/^SQ_/);
-      expect(first.homeTeam).toBeTruthy();
-      expect(first.awayTeam).toBeTruthy();
-
-      // Scores and derived fields
-      const { homeGoals, homeBehinds, homePoints, awayGoals, awayBehinds, awayPoints } = first;
-      expect(homePoints).toBeGreaterThan(0);
-      expect(awayPoints).toBeGreaterThan(0);
-      expect(homeGoals).not.toBeNull();
-      expect(homeBehinds).not.toBeNull();
-      expect(awayGoals).not.toBeNull();
-      expect(awayBehinds).not.toBeNull();
-
-      if (
-        homeGoals === null ||
-        homeBehinds === null ||
-        homePoints === null ||
-        awayGoals === null ||
-        awayBehinds === null ||
-        awayPoints === null
-      ) {
-        return;
-      }
-
-      expect(first.margin).toBe(homePoints - awayPoints);
-      expect(homeGoals * 6 + homeBehinds).toBe(homePoints);
-      expect(awayGoals * 6 + awayBehinds).toBe(awayPoints);
-
-      // Quarter scores not provided by Squiggle
-      expect(first.q1Home).toBeNull();
-      expect(first.q4Away).toBeNull();
-    });
-  });
-
   describe("transformSquiggleGamesToFixture", () => {
-    it("transforms games into Fixture objects", () => {
+    it("transforms completed games into Match objects with scores and metadata", () => {
       const raw = loadJson("squiggle-games-2024-r1.json");
       const parsed = Schema.decodeUnknownSync(SquiggleGamesResponseSchema)(raw);
       const fixtures = transformSquiggleGamesToFixture(parsed.games, 2024);
@@ -85,9 +32,15 @@ describe("Squiggle transforms", () => {
       if (!first) return;
       expect(first.season).toBe(2024);
       expect(first.roundNumber).toBe(1);
+      expect(first.source).toBe("squiggle");
+      expect(first.status).toBe("Complete");
       expect(first.matchId).toMatch(/^SQ_/);
       expect(first.venue).toBeTruthy();
       expect(first.date).toBeInstanceOf(Date);
+      expect(first.homePoints).toBeGreaterThan(0);
+      expect(first.awayPoints).toBeGreaterThan(0);
+      expect(first.q1Home).toBeNull();
+      expect(first.q4Away).toBeNull();
     });
   });
 

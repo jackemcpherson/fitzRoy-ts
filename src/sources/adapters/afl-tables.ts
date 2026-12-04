@@ -1,14 +1,14 @@
-import { seasonYear } from "../../lib/seasons";
 /**
  * AFL Tables source adapters.
  *
  * AFL Tables is AFLM-only. Match results go back to 1897; player stats
  * start ~1965. Other capabilities (TeamStats, Ladder via compute) declare
- * their own coverage in their own classes.
+ * their own coverage in their own adapters.
  */
 
 import { Effect, Result } from "effect";
 import { ScrapeError } from "../../lib/errors";
+import { seasonYear } from "../../lib/seasons";
 import { normaliseTeamName } from "../../lib/team-mapping";
 import { computeLadder } from "../../transforms/computed-ladder";
 import type { MatchCoachAssignment, Player, TeamStatsEntry } from "../../types";
@@ -94,19 +94,10 @@ export const aflTablesPlayerStatsSource: Effect.Effect<PlayerStatsSource, never,
       id: "afl-tables",
       coverage: AFL_TABLES_PLAYER_STATS_COVERAGE,
       fetchPlayerStats: (query) =>
-        client.fetchSeasonPlayerStats(seasonYear(query.season)).pipe(
-          Effect.map((season) => {
-            if (query.round == null) return season;
-
-            // failedMatchIds pass through unfiltered — a failed game's round is
-            // unknown, so callers see every season-scrape failure regardless of
-            // the round filter.
-            return {
-              stats: season.stats.filter((s) => s.roundNumber === query.round),
-              failedMatchIds: season.failedMatchIds,
-            };
-          }),
-        ),
+        client.fetchSeasonPlayerStats(seasonYear(query.season), {
+          round: query.round,
+          matchId: query.matchId,
+        }),
     };
   });
 

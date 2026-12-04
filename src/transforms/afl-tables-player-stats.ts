@@ -170,9 +170,8 @@ export function parseAflTablesGameStats(
 /**
  * Extract game URLs from an already-parsed AFL Tables season document.
  *
- * Companion to {@link extractGameUrls} that accepts a pre-built cheerio API,
- * so callers that also need to parse other parts of the same season page
- * can avoid re-running parse5 on the same HTML.
+ * Accepts a pre-built Cheerio API so callers that also parse other parts of
+ * the same season page avoid re-running parse5 on the same HTML.
  *
  * @param $ - Cheerio API bound to a parsed AFL Tables season page.
  * @returns Array of absolute game URLs like "https://afltables.com/afl/stats/games/2024/111620240307.html".
@@ -189,14 +188,4 @@ export function extractGameUrlsFromDoc($: cheerio.CheerioAPI): string[] {
   });
 
   return urls;
-}
-
-/**
- * Extract game URLs from an AFL Tables season page.
- *
- * @param seasonHtml - HTML of the season page (e.g. afltables.com/afl/seas/2024.html).
- * @returns Array of relative game URLs like "../stats/games/2024/111620240307.html".
- */
-export function extractGameUrls(seasonHtml: string): string[] {
-  return extractGameUrlsFromDoc(parseHtml(seasonHtml));
 }

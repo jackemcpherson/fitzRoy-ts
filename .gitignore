@@ -4,11 +4,6 @@ node_modules/
 # build output
 dist/
 build/
-fitzroy
-
-# cloudflare
-.wrangler/
-.dev.vars
 
 # environment variables
 .env

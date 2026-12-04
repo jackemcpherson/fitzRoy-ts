@@ -9,6 +9,40 @@ The project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 No changes yet.
 
+## [7.1.0] - 2026-12-04
+
+This release adds the `MatchClockPeriod` type export, updates
+`@jackemcpherson/rds-js`, and fixes data-source, venue, and completeness bugs.
+
+### Added in 7.1.0
+
+- Export the `MatchClockPeriod` type from the package root alongside
+  `MatchClockPeriodSchema`.
+
+### Changed in 7.1.0
+
+- Update `@jackemcpherson/rds-js` from `^0.3.0` to `^0.4.0`.
+
+### Fixed in 7.1.0
+
+- `fetchPlayerStats` single-match (`matchId`) queries on `afl-api` now populate
+  `date`, `homeTeam`, and `awayTeam`, and skip the extra match-roster request.
+- FootyWire `parseMatchList` now uses the `FW_SYNTH_<year>_R<round>_G<game>`
+  fallback match ID when a score cell lacks a `mid` link.
+- Venue normalisation now maps `Ninja Stadium` to `Blundstone Arena`
+  (`Australia/Hobart`) and maps `Adelaide Hills` to `Summit Sports Park`
+  (`Australia/Adelaide`).
+- `isFinalsRound` now classifies round 25 in 2026 and round 24 from 2027 onward
+  as home-and-away rounds for AFLCA coaches votes.
+- `fetchAwards({ award: "coleman" })` now reports failed home-and-away rounds
+  and skips finals player-stats requests.
+- `fetchPlayerDetails` without `team` now discovers non-AFLM clubs through
+  `fetchTeams` and throttles FootyWire and AFL Tables club-page scrapes.
+- Scoped `afl-api`, `footywire`, and `afl-tables` adapter queries now fetch only
+  the requested round or match instead of scanning the full season.
+- `MatchCoachesQuerySchema` now uses `Schema.optional` to match all other query
+  schemas, and CLI `awards` and `stats` warnings now use `showWarning`.
+
 ## [7.0.1] - 2026-11-10
 
 This patch prepares AFL Tables results for the 2027 season, which has no
@@ -16,11 +50,10 @@ Opening Round.
 
 ### Fixed in 7.0.1
 
-- AFL Tables results are renumbered for an Opening Round only in the seasons
-  that had one, 2024 to 2026. The season's first round used to be treated as
-  an Opening Round whenever it had fewer than nine games, so from 2027 a
-  short Round 1 would have become "Opening Round" and shifted every
-  home-and-away round down by one.
+- AFL Tables results now renumber rounds for an Opening Round only in 2024 to
+  2026. Previously, the parser treated any first round with fewer than nine
+  games as an Opening Round. From 2027, a short Round 1 would have shifted
+  every home-and-away round down by one.
 
 ## [7.0.0] - 2026-10-14
 

@@ -1,12 +1,9 @@
 import { Result } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  resolveDefaultSeason,
-  resolveTeamIdentifier,
   validateCompetition,
   validateFormat,
   validateMatchId,
-  validateOptionalCompetition,
   validateOptionalSeason,
   validateRound,
   validateSeason,
@@ -87,17 +84,6 @@ describe("validateCompetition", () => {
   });
 });
 
-describe("validateOptionalCompetition", () => {
-  it("returns undefined when not provided", () => {
-    expect(Result.getOrThrow(validateOptionalCompetition(undefined))).toBeUndefined();
-  });
-
-  it("validates when provided", () => {
-    expect(Result.getOrThrow(validateOptionalCompetition("AFLM"))).toBe("AFLM");
-    expect(failureMessage(validateOptionalCompetition("INVALID"))).toContain("Invalid competition");
-  });
-});
-
 describe("validateSource", () => {
   it("accepts valid sources", () => {
     expect(Result.getOrThrow(validateSource("afl-api"))).toBe("afl-api");
@@ -146,50 +132,5 @@ describe("validateOptionalSeason", () => {
   it("validates when provided", () => {
     expect(Result.getOrThrow(validateOptionalSeason("2025"))).toBe(2025);
     expect(failureMessage(validateOptionalSeason("abc"))).toContain("Invalid season");
-  });
-});
-
-describe("resolveDefaultSeason", () => {
-  // These assert the clock-based offline fallback only; the authoritative
-  // data-driven path is tested in test/sources/afl-api.test.ts.
-  it("returns current year for AFLM", () => {
-    const year = new Date().getFullYear();
-    expect(resolveDefaultSeason("AFLM")).toBe(year);
-  });
-
-  it("returns previous year for AFLW", () => {
-    const year = new Date().getFullYear();
-    expect(resolveDefaultSeason("AFLW")).toBe(year - 1);
-  });
-});
-
-describe("resolveTeamIdentifier", () => {
-  const teams = [
-    { teamId: "5", name: "Carlton", abbreviation: "CARL" },
-    { teamId: "10", name: "Richmond", abbreviation: "RICH" },
-    { teamId: "15", name: "GWS Giants", abbreviation: "GWS" },
-  ];
-
-  it("returns numeric ID as-is", () => {
-    expect(Result.getOrThrow(resolveTeamIdentifier("5", teams))).toBe("5");
-    expect(Result.getOrThrow(resolveTeamIdentifier("10", teams))).toBe("10");
-  });
-
-  it("resolves by name (case-insensitive)", () => {
-    expect(Result.getOrThrow(resolveTeamIdentifier("Carlton", teams))).toBe("5");
-    expect(Result.getOrThrow(resolveTeamIdentifier("carlton", teams))).toBe("5");
-  });
-
-  it("resolves by abbreviation (case-insensitive)", () => {
-    expect(Result.getOrThrow(resolveTeamIdentifier("CARL", teams))).toBe("5");
-    expect(Result.getOrThrow(resolveTeamIdentifier("rich", teams))).toBe("10");
-  });
-
-  it("resolves by partial name match", () => {
-    expect(Result.getOrThrow(resolveTeamIdentifier("GWS", teams))).toBe("15");
-  });
-
-  it("rejects unknown team", () => {
-    expect(failureMessage(resolveTeamIdentifier("Unknown FC", teams))).toContain("Unknown team");
   });
 });

@@ -109,6 +109,7 @@ export type {
   LineupPlayer,
   LineupQuery,
   Match,
+  MatchClockPeriod,
   MatchCoachAssignment,
   MatchCoachesQuery,
   MatchCoachesResult,

@@ -8,7 +8,7 @@
  * the squad into rows.
  */
 
-import { Effect, Result } from "effect";
+import { Effect, Match, Result } from "effect";
 import { batched } from "../lib/batched";
 import { IncompleteDataError, type SourceError } from "../lib/errors";
 import { AFL_SENIOR_TEAMS } from "../lib/team-mapping";
@@ -17,12 +17,12 @@ import { dispatch, SourceRegistry } from "../sources/adapters/index";
 import { squadToPlayerDetails } from "../transforms/player-details";
 import type { PlayerDetails, PlayerDetailsQuery, PlayerDetailsResult } from "../types";
 import { resolveDefaultSeasonForCompetition } from "./season";
-import { fetchSquad } from "./teams";
+import { fetchSquad, fetchTeams } from "./teams";
 
 /**
  * Fetch player biographical details (DOB, height, draft info, etc.).
  *
- * `query.team` selects one team; omit it to fetch every senior team.
+ * `query.team` selects one team; omit it to fetch every team in the competition.
  * Career counts (`gamesPlayed`, `goals`) come from the source's
  * team-list page on FootyWire and AFL Tables; AFL API doesn't carry
  * career stats so they stay `null` for that source.
@@ -30,7 +30,7 @@ import { fetchSquad } from "./teams";
  *
  * @example
  * ```ts
- * const result = await fetchPlayerDetails({
+ * const result = yield* fetchPlayerDetails({
  *   source: "afl-api",
  *   team: "Carlton",
  *   season: 2025,
@@ -68,12 +68,24 @@ export function fetchPlayerDetails(
       };
     }
 
-    const teamNames = [...AFL_SENIOR_TEAMS];
+    const teamNames =
+      competition === "AFLM"
+        ? [...AFL_SENIOR_TEAMS]
+        : (yield* fetchTeams({ competition })).map((t) => t.name);
 
-    const results = yield* batched(teamNames, (team) =>
-      Effect.result(fetchSquad({ team, season, source: query.source, competition })).pipe(
-        Effect.map((result) => ({ team, result })),
-      ),
+    const batchOptions = Match.value(query.source).pipe(
+      Match.when("footywire", () => ({ batchSize: 5, gap: "500 millis" }) as const),
+      Match.when("afl-tables", () => ({ batchSize: 5, gap: "300 millis" }) as const),
+      Match.orElse(() => ({ batchSize: 5 }) as const),
+    );
+
+    const results = yield* batched(
+      teamNames,
+      (team) =>
+        Effect.result(fetchSquad({ team, season, source: query.source, competition })).pipe(
+          Effect.map((result) => ({ team, result })),
+        ),
+      batchOptions,
     );
 
     const failures = results.flatMap(({ result }) =>
