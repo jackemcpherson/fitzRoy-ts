@@ -2,7 +2,7 @@ minimumReleaseAgeExclude:
   - "@jackemcpherson/rds-js@0.4.0"
 
 overrides:
-  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4000
   vitest@*: 5.1.2
   fflate: 0.8.4
   undici: ^8.0.0
