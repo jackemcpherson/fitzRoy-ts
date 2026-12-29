@@ -7,9 +7,13 @@ The project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
-These fixes correct values that were wrong or missing without an error.
+No changes yet.
 
-### Fixed in Unreleased
+## [7.1.1] - 2026-12-29
+
+This patch release corrects values that were wrong or missing without an error.
+
+### Fixed in 7.1.1
 
 - `fetchPlayerStats` from `footywire` now fills advanced stats for players whose
   surname has several words, and splits their names correctly. When two
