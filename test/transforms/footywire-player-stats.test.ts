@@ -101,5 +101,39 @@ describe("FootyWire player stats parsing", () => {
         expect(heeney.matchId).toBe("FW_11174");
       }
     });
+
+    it("matches advanced stats for a surname of several words", () => {
+      const stats = mergeFootyWireStats(
+        parseBasicStats(basicHtml),
+        parseAdvancedStats(advancedHtml),
+        "11174",
+        2024,
+        0,
+      );
+
+      const vanRooyen = stats.find((s) => s.displayName === "Jacob Van Rooyen");
+
+      expect(vanRooyen).toMatchObject({ givenName: "Jacob", surname: "Van Rooyen" });
+      expect(vanRooyen?.metresGained).not.toBeNull();
+      expect(stats.filter((s) => s.metresGained === null)).toEqual([]);
+    });
+
+    it("leaves advanced stats empty when two team-mates share an abbreviated name", () => {
+      const [team, rows] = parseBasicStats(basicHtml)[0] ?? ["", []];
+      const [, advanced] = parseAdvancedStats(advancedHtml)[0] ?? ["", []];
+      const heeney = rows.filter((row) => row.player === "Isaac Heeney");
+      const twin = heeney.map((row) => ({ ...row, player: "Ian Heeney" }));
+      const heeneyAdvanced = advanced.filter((row) => row.player === "I Heeney");
+
+      const stats = mergeFootyWireStats(
+        [[team, [...heeney, ...twin]]],
+        [[team, [...heeneyAdvanced, ...heeneyAdvanced]]],
+        "11174",
+        2024,
+        0,
+      );
+
+      expect(stats.map((s) => s.metresGained)).toEqual([null, null]);
+    });
   });
 });
