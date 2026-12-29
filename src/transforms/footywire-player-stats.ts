@@ -269,24 +269,20 @@ export function mergeFootyWireStats(
     const [teamName, basicRows] = basicEntry;
     const advancedRows = advancedEntry?.[1] ?? [];
 
-    // Build lookup from abbreviated name to advanced row
-    const advancedByName = new Map<string, RawAdvancedRow>();
+    // The advanced page abbreviates the given name: "J Van Rooyen" for "Jacob Van Rooyen".
+    // Two team-mates who share an abbreviation cannot be told apart, so neither is matched.
+    const advancedByName = new Map<string, RawAdvancedRow | null>();
 
     for (const adv of advancedRows) {
-      advancedByName.set(adv.player.toLowerCase(), adv);
+      const name = adv.player.toLowerCase();
+
+      advancedByName.set(name, advancedByName.has(name) ? null : adv);
     }
 
     for (const basic of basicRows) {
-      // Match advanced row by abbreviated name
-      // Advanced uses "I Heeney" format, basic uses "Isaac Heeney"
-      // Try matching by surname (last word)
-      const nameParts = basic.player.split(/\s+/);
-      const surname = nameParts[nameParts.length - 1] ?? "";
-      const firstName = nameParts.slice(0, -1).join(" ");
-      const initial = firstName.charAt(0);
-      const abbrevName = `${initial} ${surname}`.toLowerCase();
-
-      const adv = advancedByName.get(abbrevName);
+      const [firstName = "", ...rest] = basic.player.split(/\s+/);
+      const surname = rest.join(" ");
+      const adv = advancedByName.get(`${firstName.charAt(0)} ${surname}`.toLowerCase());
 
       stats.push({
         matchId: `FW_${matchId}`,
