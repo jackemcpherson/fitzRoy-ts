@@ -77,7 +77,7 @@ export const SeasonSelectorSchema = Schema.Union([
 
 /** Query for source-grounded credited match coaches. */
 export const MatchCoachesQuerySchema = Schema.Struct({
-  season: Schema.Number,
+  season: SeasonSelectorSchema,
   source: Schema.optional(DataSourceSchema),
   competition: Schema.optional(CompetitionCodeSchema),
   team: Schema.optional(Schema.String),
