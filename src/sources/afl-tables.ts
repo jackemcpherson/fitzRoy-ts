@@ -729,20 +729,6 @@ function parseAttendanceFromInfo(text: string): number | null {
   return safeInt(match[1]);
 }
 
-/**
- * Parse AFL Tables team statistics summary page.
- *
- * The page at `afltables.com/afl/stats/YYYYs.html` has "Team Totals For" (table 2)
- * and "Team Totals Against" (table 3) — matching the R package which uses
- * `tables[[2]]` and `tables[[3]]` (1-indexed).
- *
- * Each table has headers: Team Totals For/Against, KI, MK, HB, DI, GL, BH, HO, TK,
- * RB, IF, CL, CG, FF, BR, CP, UP, CM, MI, 1%, BO, GA
- *
- * @param html - Raw HTML from the AFL Tables stats summary page.
- * @param year - The season year.
- * @returns Array of team stats entries.
- */
 /** Headers that indicate a games-played column. */
 const GP_HEADERS = new Set(["gm", "gp", "p", "mp", "games"]);
 
@@ -780,6 +766,20 @@ interface AflTablesTeamData {
   againstMetrics: MutableTeamMetricSet;
 }
 
+/**
+ * Parse AFL Tables team statistics summary page.
+ *
+ * The page at `afltables.com/afl/stats/YYYYs.html` has "Team Totals For" (table 2)
+ * and "Team Totals Against" (table 3) — matching the R package which uses
+ * `tables[[2]]` and `tables[[3]]` (1-indexed).
+ *
+ * Each table has headers: Team Totals For/Against, KI, MK, HB, DI, GL, BH, HO, TK,
+ * RB, IF, CL, CG, FF, BR, CP, UP, CM, MI, 1%, BO, GA
+ *
+ * @param html - Raw HTML from the AFL Tables stats summary page.
+ * @param year - The season year.
+ * @returns Array of team stats entries.
+ */
 export function parseAflTablesTeamStats(html: string, year: number): TeamStatsEntry[] {
   const $ = parseHtml(html);
   const teamMap = new Map<string, AflTablesTeamData>();

@@ -172,7 +172,7 @@ interface ResolvedColumns {
 /**
  * Transform a fryzigg DataFrame into filtered PlayerStats[].
  *
- * @param frame - Column-major data from FryziggClient.
+ * @param frame - Column-major data from the Fryzigg service.
  * @param options - Competition, season, and round filters.
  * @returns Filtered array of PlayerStats, or error if columns are missing.
  */

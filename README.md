@@ -183,7 +183,7 @@ Available exports include `MatchItemListSchema`, `PlayerStatsListSchema`,
 `CompetitionListSchema`, `SquiggleGameSchema`, and the full suite of AFL API CFS
 response schemas. See `src/schemas.ts` for the complete list.
 
-## Explicit Competition Seasons in Version 6
+## Explicit Competition Seasons
 
 Use `fetchSeasons(competition)` to discover canonical season keys, calendar
 years, display names and provider season IDs. Ordinary seasons accept either
@@ -192,13 +192,18 @@ A bare AFLW `2022` fails with `AmbiguousSeasonError` and its `validSelectors`.
 Competition remains separate from the season key.
 
 ```typescript
+import { Effect } from "effect";
 import { fetchMatches, fetchSeasons } from "fitzroy";
 
-const seasons = yield* fetchSeasons("AFLW");
-const matches = yield* fetchMatches({
-  source: "afl-api",
-  competition: "AFLW",
-  season: "2022-S7",
+const program = Effect.gen(function* () {
+  const seasons = yield* fetchSeasons("AFLW");
+  const matches = yield* fetchMatches({
+    source: "afl-api",
+    competition: "AFLW",
+    season: "2022-S7",
+  });
+
+  return { seasons, matches };
 });
 ```
 

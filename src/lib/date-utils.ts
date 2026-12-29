@@ -179,7 +179,7 @@ const AEST_DISPLAY_FORMATTER = new Intl.DateTimeFormat("en-AU", {
  * which automatically handles AEST (UTC+10) and AEDT (UTC+11) transitions.
  *
  * @param date - The Date to format
- * @returns A formatted string like `"Thu 14 Mar 2024 5:20 PM AEDT"`
+ * @returns A formatted string like `"Thu, 14 Mar 2024, 5:20 pm AEDT"`
  */
 export function toAestString(date: Date): string {
   return AEST_DISPLAY_FORMATTER.format(date);

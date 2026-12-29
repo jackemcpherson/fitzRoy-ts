@@ -50,9 +50,8 @@ Install with `vp install`; `pnpm-lock.yaml` is the only lock file.
 Follow the published TypeScript style guide and the project exceptions in
 `docs/typescript-style-guide.md`.
 
-## Ralph and release workflow
+## Release workflow
 
-- `plans/README.md` tracks advisor plans; `plans/PROGRESS.txt` is append-only.
 - Record user-facing changes beneath `CHANGELOG.md`'s `[Unreleased]` heading
   using Keep a Changelog categories.
 - Before release, run the release-readiness review, prepare a dated semantic
