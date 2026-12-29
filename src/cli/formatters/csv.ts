@@ -7,7 +7,12 @@
 import { Cell, type CellRecord, type CellValue, classifyCell, venueTimezoneOf } from "./cell";
 import { toVenueIso } from "./date-format";
 
+/** A negative number starts like a formula but can only ever be a number. */
+const NEGATIVE_NUMBER = /^-\d+(?:\.\d+)?(?:e[+-]?\d+)?$/;
+
 function escapeField(value: string): string {
+  if (NEGATIVE_NUMBER.test(value)) return value;
+
   // CSV injection defence: prefix formula-trigger first characters with '
   // so spreadsheet apps treat the cell as literal text. OWASP "Formula Injection".
   const first = value.charCodeAt(0);

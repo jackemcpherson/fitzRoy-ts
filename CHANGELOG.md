@@ -7,7 +7,20 @@ The project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
-No changes yet.
+These fixes correct values that were wrong or missing without an error.
+
+### Fixed in Unreleased
+
+- `fetchPlayerStats` from `footywire` now fills advanced stats for players whose
+  surname has several words, and splits their names correctly. When two
+  team-mates share an abbreviated name, both keep `null` advanced stats instead
+  of one player's numbers.
+- `--csv` writes negative numbers as numbers. A margin of `-4` was exported as
+  the text `'-4`.
+- Scraped matches at W.A.C.A., Hands Oval, North Hobart and Wellington use the
+  ground's own timezone instead of Melbourne's.
+- `fetchMatchCoaches` accepts a season key such as `"2026"`, like every other
+  source query.
 
 ## [7.1.0] - 2026-12-04
 

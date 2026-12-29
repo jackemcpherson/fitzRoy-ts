@@ -280,4 +280,13 @@ describe("venue mapping and timezones", () => {
     );
     expect(resolveVenueTimezone(normaliseVenueName("Barossa Park"))).toBe("Australia/Adelaide");
   });
+
+  it.each([
+    ["W.A.C.A.", "Australia/Perth"],
+    ["Hands Oval", "Australia/Perth"],
+    ["North Hobart", "Australia/Hobart"],
+    ["Wellington", "Pacific/Auckland"],
+  ])("knows the timezone of %s", (venue, timezone) => {
+    expect(resolveVenueTimezone(normaliseVenueName(venue))).toBe(timezone);
+  });
 });

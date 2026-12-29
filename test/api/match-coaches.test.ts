@@ -49,7 +49,8 @@ describe("fetchMatchCoaches", () => {
 
   it.effect("returns sourced assignments and a complete envelope from AFL Tables", () =>
     Effect.gen(function* () {
-      const result = yield* fetchMatchCoaches({ season: 2022 });
+      // A canonical key is what `resolveDefaultSeasonForCompetition` returns.
+      const result = yield* fetchMatchCoaches({ season: "2022" });
 
       expect(result.completeness).toEqual({ complete: true, failures: [] });
       expect(result.assignments).toEqual([

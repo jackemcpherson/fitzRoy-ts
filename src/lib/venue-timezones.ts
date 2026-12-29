@@ -34,14 +34,19 @@ const VENUE_TIMEZONES: ReadonlyMap<string, string> = new Map([
   // Tasmania — Australia/Hobart (AEST/AEDT)
   ["Blundstone Arena", "Australia/Hobart"],
   ["UTAS Stadium", "Australia/Hobart"],
+  ["North Hobart", "Australia/Hobart"],
+  ["North Hobart Oval", "Australia/Hobart"],
   // Western Australia — Australia/Perth (AWST, no DST)
   ["Perth Stadium", "Australia/Perth"],
   ["Subiaco Oval", "Australia/Perth"],
+  ["W.A.C.A.", "Australia/Perth"],
+  ["Hands Oval", "Australia/Perth"],
   // Northern Territory — Australia/Darwin (ACST, no DST)
   ["TIO Stadium", "Australia/Darwin"],
   ["Traeger Park", "Australia/Darwin"],
   // International
   ["Jiangwan Stadium", "Asia/Shanghai"],
+  ["Wellington", "Pacific/Auckland"],
 ]);
 
 /**
