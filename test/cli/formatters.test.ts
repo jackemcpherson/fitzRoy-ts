@@ -74,6 +74,16 @@ describe("formatCsv", () => {
     expect(lines[1]).toBe("'-Carlton");
   });
 
+  it("leaves negative numbers as numbers", () => {
+    const output = formatCsv([{ margin: -4, rating: -0.5, tiny: -1e-7 }]);
+    expect(output.split("\n")[1]).toBe("-4,-0.5,-1e-7");
+  });
+
+  it("still neutralises a formula that starts with a negative number", () => {
+    const output = formatCsv([{ value: "-1+cmd()" }]);
+    expect(output.split("\n")[1]).toBe("'-1+cmd()");
+  });
+
   it("neutralises cells starting with @ (formula injection defence)", () => {
     const data = [{ handle: "@user" }];
     const output = formatCsv(data);
