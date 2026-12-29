@@ -5,7 +5,7 @@
  * each adapter (see `src/sources/adapters/`).
  *
  * Note: AFL API has no team-stats endpoint, so the senior fallback (and
- * the suggestion target) is `afl-tables` (see `teamStatsRegistry.defaultSource`).
+ * the suggestion target) is `afl-tables` (see `SourceRegistry`).
  */
 
 import { Effect } from "effect";

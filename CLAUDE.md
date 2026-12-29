@@ -131,23 +131,6 @@ The CLI is a thin presentation layer over the library — no business logic. Eac
 
 **Build:** `vp pack` (tsdown) builds two configs from `vite.config.ts`: the neutral-platform library (`src/index.ts`, `src/schemas.ts`, with `.d.ts`) and the Node CLI (`src/cli.ts`, with `PACKAGE_VERSION` defined). Runtime `dependencies` stay external, and CLI-only devDependencies are bundled. CI re-runs the CLI golden tests against `dist/cli.js` to catch bundling regressions.
 
-## Ralph Workflow
-
-This project uses Ralph — an autonomous iteration loop for completing user stories.
-
-**Key files:**
-- `plans/README.md` — advisor plan index (execution order + status)
-- `plans/PROGRESS.txt` — Append-only iteration log
-
-**Iteration process:**
-1. Pick highest-priority story where `passes: false`
-2. Implement the story
-3. Run quality checks: `vp check && vp run typecheck:portable && vp test`
-4. Fix failures and re-run (up to 3 attempts)
-5. Commit: `feat: [Story ID] - [Story Title]`
-6. Update the plan's status row in `plans/README.md` and append to PROGRESS.txt
-7. Update this file with discovered patterns
-
 ## CHANGELOG.md
 
 Maintain a CHANGELOG.md under `[Unreleased]` using categories: Added, Changed, Deprecated, Removed, Fixed, Security. Only update for user-facing changes — not refactors, tests, docs, or formatting.

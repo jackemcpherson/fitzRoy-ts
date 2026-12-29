@@ -12,7 +12,10 @@ proposing structural changes.
 | `VFL`  | VFL / AFL Reserves men's          | from 2021 (modern AFL Reserves era) |
 | `VFLW` | VFLW women's reserves             | from 2021 |
 
-Out of scope: pre-1990 AFLM (VFL era), pre-2021 VFL/VFLW, state leagues
+AFL Tables also serves AFLM matches from 1897 and statistics from 1965, as far as
+its pages go.
+
+Out of scope: pre-2021 VFL/VFLW, state leagues
 (SANFL, WAFL), talent leagues (U18), AFL preseason/Origin/Indigenous All Stars
 (separate competitions in the AFL API).
 

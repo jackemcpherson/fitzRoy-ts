@@ -4,7 +4,7 @@
  * PlayerDetails is a denormalised view of `Squad` data — one flat row
  * per player with team name + provenance baked in (per CONTEXT.md:
  * *"Squad … subsumes any per-source 'player list' notion"*). The
- * dispatch goes through `squadRegistry`, then a pure transform spreads
+ * dispatch goes through the squad registry, then a pure transform spreads
  * the squad into rows.
  */
 

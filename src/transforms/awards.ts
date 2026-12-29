@@ -12,17 +12,16 @@ import type {
   RisingStarNomination,
 } from "../types";
 
-/**
- * Strip a trailing " W" suffix from a Brownlow player name (R fitzRoy
- * convention denoting the medallist). Returns the stripped name and a
- * structured `isMedallist` boolean.
- */
 /** A Brownlow player name with the medallist suffix removed. */
 interface StrippedPlayerName {
   readonly player: string;
   readonly isMedallist: boolean;
 }
 
+/**
+ * Strip a trailing " W" suffix from a Brownlow player name (R fitzRoy
+ * convention denoting the medallist).
+ */
 function stripMedallistSuffix(raw: string): StrippedPlayerName {
   if (raw.endsWith(" W")) {
     return { player: raw.slice(0, -2).trim(), isMedallist: true };

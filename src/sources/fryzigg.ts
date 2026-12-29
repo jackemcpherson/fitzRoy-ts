@@ -20,8 +20,8 @@ import { FRYZIGG_SNAPSHOTS } from "./fryzigg-snapshots";
 
 /**
  * Fryzigg only publishes AFLM and AFLW datasets. VFL/VFLW are not available
- * from this source — the public API will return an UnsupportedSourceError
- * for those competitions in the source-adapter refactor (Phase B).
+ * from this source, so the public API fails with an UnsupportedSourceError
+ * for those competitions.
  *
  * Security note (SEC-10): fryziggafl.net does not serve HTTPS (verified
  * 2026-06-10 — TLS connections are refused), so these downloads are

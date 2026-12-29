@@ -11,7 +11,6 @@ import { safeInt, safeIntOrZero } from "../lib/parse-utils";
 import { normaliseTeamName } from "../lib/team-mapping";
 import type { PlayerStats } from "../types";
 
-/** Clean player name: "Surname, First" → { givenName, surname, displayName }. */
 /** A player name split into its display parts. */
 interface ParsedName {
   readonly givenName: string;
@@ -19,6 +18,7 @@ interface ParsedName {
   readonly displayName: string;
 }
 
+/** Clean player name: "Surname, First" → { givenName, surname, displayName }. */
 function parseName(raw: string): ParsedName {
   const cleaned = raw.replace(/[↑↓]/g, "").trim();
   const parts = cleaned.split(",").map((s) => s.trim());

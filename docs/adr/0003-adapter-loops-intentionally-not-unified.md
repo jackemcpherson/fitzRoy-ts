@@ -40,8 +40,8 @@ contain team names.
 
 ### Request Delays
 
-FootyWire and AFL Tables wait 500 milliseconds between batches. AFL API does not
-need the scraper politeness delay.
+FootyWire waits 500 milliseconds between batches and AFL Tables waits 300. AFL
+API does not need the scraper politeness delay.
 
 ### Failure Semantics
 
